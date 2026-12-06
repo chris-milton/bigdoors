@@ -5,6 +5,8 @@
 #include <QRadialGradient>
 #include <QLinearGradient>
 #include <cmath>
+#include <cstdint>
+#include <utility>
 
 #include "backend.h"
 
@@ -16,7 +18,7 @@ constexpr double Tall = Doors::Height;
 // the wing the stack stands in, with the pulley beyond.
 constexpr double Reach = H + 2.0;
 // The header above the opening, hiding the track, and the stage apron.
-constexpr double Header = 0.9;
+constexpr double Header = 1.25;
 constexpr double Apron = 0.45;
 // How long a strike's flash lasts; as Backend.
 constexpr double FlashTime = 0.35;
@@ -29,6 +31,56 @@ QColor mix(const QColor &a, const QColor &b, double t) {
 QColor alpha(QColor c, double a) {
     c.setAlphaF(float(a));
     return c;
+}
+
+// The set is painted, not themed: a stage set keeps its colours whatever the
+// desktop's.
+namespace Set {
+const QColor Ground("#24104a");
+const QColor RayA("#ff4fa3");
+const QColor RayB("#7b4dff");
+const QColor Gold("#ffc928");
+const QColor DeepGold("#c98a00");
+const QColor Teal("#19d3c5");
+const QColor Glitter("#a3126f");
+const QColor Lamp("#fff4c8");
+} // namespace Set
+
+// The proscenium: how wide its border stands round the opening, and how
+// round the opening's top corners are.
+constexpr double Border = 0.95;
+constexpr double Corner = 0.45;
+
+// A star of so many points, upright.
+QPainterPath star(QPointF centre, double outer, double inner, int points, double turn = 0) {
+    QPainterPath path;
+    for (int k = 0; k < 2 * points; ++k) {
+        const double r = k % 2 ? inner : outer;
+        const double a = M_PI / 2 + turn + M_PI * k / points;
+        const QPointF at = centre + QPointF(r * std::cos(a), r * std::sin(a));
+        if (k == 0)
+            path.moveTo(at);
+        else
+            path.lineTo(at);
+    }
+    path.closeSubpath();
+    return path;
+}
+
+// The opening's edge pushed out by this much: up one side, round the top
+// corners and down the other, open at the floor (or closed along it).
+QPainterPath openingEdge(double out, bool closed) {
+    const double x = H + out, top = Tall + out, r = Corner + out;
+    QPainterPath path;
+    path.moveTo(-x, 0);
+    path.lineTo(-x, top - r);
+    path.quadTo(-x, top, -x + r, top);
+    path.lineTo(x - r, top);
+    path.quadTo(x, top, x, top - r);
+    path.lineTo(x, 0);
+    if (closed)
+        path.closeSubpath();
+    return path;
 }
 
 } // namespace
@@ -74,46 +126,79 @@ void DoorView::paint(QPainter *painter) {
 }
 
 void DoorView::paintArt(QPainter *p) const {
-    // An original picture for the doors: a sun rising behind a field of
-    // rays, framed by a band along the top and bottom. It spans both halves
+    // The picture on the doors, the app's own: a sunburst of hot pink and
+    // violet round a gold star on a teal medallion, confetti stars thrown
+    // across it, and a gold pinstripe round the edge. It spans both halves
     // shut, so it breaks apart as the panels telescope.
-    const QColor ground = color("blue", QColor("#3a5fcd"));
-    const QColor rayA = m_accent;
-    const QColor rayB = color("magenta", QColor("#c0479a"));
-    const QColor sun = color("yellow", QColor("#f2c14e"));
-    const QColor ink = mix(m_background, QColor(Qt::black), 0.4);
-
-    p->fillRect(QRectF(-H, 0, 2 * H, Tall), ground);
-    const QPointF centre(0, 1.1);
-    const int rays = 22;
+    const QPointF centre(0, 2.1);
+    {
+        QRadialGradient ground(centre, 4.5);
+        ground.setColorAt(0, mix(Set::Ground, Set::RayB, 0.5));
+        ground.setColorAt(1, Set::Ground);
+        p->fillRect(QRectF(-H, 0, 2 * H, Tall), ground);
+    }
+    const int rays = 32;
     for (int k = 0; k < rays; ++k) {
-        const double a0 = M_PI * k / rays, a1 = M_PI * (k + 1) / rays;
+        const double a0 = 2 * M_PI * k / rays, a1 = 2 * M_PI * (k + 0.5) / rays;
         QPainterPath ray;
         ray.moveTo(centre);
         ray.lineTo(centre + QPointF(9 * std::cos(a0), 9 * std::sin(a0)));
         ray.lineTo(centre + QPointF(9 * std::cos(a1), 9 * std::sin(a1)));
         ray.closeSubpath();
-        p->fillPath(ray, k % 2 ? rayA : mix(rayB, ground, 0.25));
+        p->fillPath(ray, alpha(k % 2 ? Set::RayA : Set::RayB, 0.85));
     }
-    // The sun, in rings.
-    for (int r = 0; r < 4; ++r) {
-        const double radius = 1.45 - 0.3 * r;
+    // The rays fade toward the edges.
+    {
+        QRadialGradient fade(centre, 4.2);
+        fade.setColorAt(0.25, alpha(Set::Ground, 0));
+        fade.setColorAt(1, alpha(Set::Ground, 0.7));
+        p->fillRect(QRectF(-H, 0, 2 * H, Tall), fade);
+    }
+
+    // Confetti stars, scattered the same way every time, clear of the
+    // medallion.
+    {
+        static const QColor confetti[] = {Set::Gold, Set::Lamp, Set::Teal, QColor("#7cff6b"), QColor("#ff8a3d"),
+                                          Set::RayA, QColor(Qt::white)};
+        std::uint32_t seed = 2024;
+        auto next = [&seed] {
+            seed = seed * 1664525u + 1013904223u;
+            return (seed >> 8) / double(1u << 24);
+        };
         p->setPen(Qt::NoPen);
-        p->setBrush(r % 2 ? mix(sun, QColor(Qt::white), 0.25) : sun);
-        p->drawEllipse(centre, radius, radius);
+        for (int k = 0; k < 70; ++k) {
+            const QPointF at(-H + 0.45 + next() * (2 * H - 0.9), 0.45 + next() * (Tall - 0.9));
+            const double size = 0.07 + 0.13 * next();
+            const int points = next() < 0.5 ? 5 : 6;
+            const double turn = next() * M_PI;
+            const QColor c = confetti[int(next() * 7) % 7];
+            if (std::hypot(at.x() - centre.x(), at.y() - centre.y()) < 1.35)
+                continue;
+            p->setBrush(c);
+            p->drawPath(star(at, size, size * 0.45, points, turn));
+        }
     }
-    // The bands, top and bottom, with a row of diamonds.
-    p->fillRect(QRectF(-H, 0, 2 * H, 0.55), ink);
-    p->fillRect(QRectF(-H, Tall - 0.4, 2 * H, 0.4), ink);
-    p->setBrush(sun);
-    for (double x = -H + 0.25; x < H; x += 0.5) {
-        QPolygonF diamond({QPointF(x, 0.275 - 0.16), QPointF(x + 0.12, 0.275), QPointF(x, 0.275 + 0.16),
-                           QPointF(x - 0.12, 0.275)});
-        p->drawPolygon(diamond);
-        QPolygonF top({QPointF(x, Tall - 0.2 - 0.11), QPointF(x + 0.09, Tall - 0.2), QPointF(x, Tall - 0.2 + 0.11),
-                       QPointF(x - 0.09, Tall - 0.2)});
-        p->drawPolygon(top);
-    }
+
+    // The medallion: a teal disc ringed in white and gold, a gold star on it.
+    p->setPen(QPen(Set::Gold, 0.09));
+    p->setBrush(Set::Teal);
+    p->drawEllipse(centre, 1.12, 1.12);
+    p->setPen(QPen(QColor(Qt::white), 0.04));
+    p->setBrush(Qt::NoBrush);
+    p->drawEllipse(centre, 0.98, 0.98);
+    p->setPen(QPen(Set::DeepGold, 0.05, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p->setBrush(Set::Gold);
+    p->drawPath(star(centre, 0.86, 0.36, 5));
+    p->setPen(Qt::NoPen);
+    p->setBrush(alpha(QColor(Qt::white), 0.45));
+    p->drawPath(star(centre + QPointF(-0.05, 0.1), 0.42, 0.17, 5));
+
+    // The pinstripes, gold and teal, round the doors' edge.
+    p->setBrush(Qt::NoBrush);
+    p->setPen(QPen(Set::Gold, 0.07));
+    p->drawRoundedRect(QRectF(-H + 0.22, 0.22, 2 * H - 0.44, Tall - 0.44), 0.3, 0.3);
+    p->setPen(QPen(Set::Teal, 0.03));
+    p->drawRoundedRect(QRectF(-H + 0.36, 0.36, 2 * H - 0.72, Tall - 0.72), 0.2, 0.2);
 }
 
 void DoorView::paintFront(QPainter *p) {
@@ -206,8 +291,8 @@ void DoorView::paintFront(QPainter *p) {
         const double r = 0.15 + 0.25 * std::min(1.0, s.impulse / 40.0);
         QRadialGradient glow(QPointF(side * x, Tall - 0.2), r);
         glow.setColorAt(0, alpha(QColor(Qt::white), 0.9 * life));
-        glow.setColorAt(0.4, alpha(m_accent, 0.6 * life));
-        glow.setColorAt(1, alpha(m_accent, 0));
+        glow.setColorAt(0.4, alpha(Set::Gold, 0.6 * life));
+        glow.setColorAt(1, alpha(Set::Gold, 0));
         p->setPen(Qt::NoPen);
         p->setBrush(glow);
         p->drawEllipse(QPointF(side * x, Tall - 0.2), r, r);
@@ -235,16 +320,106 @@ void DoorView::paintFront(QPainter *p) {
         border.setColorAt(1, mix(masking, QColor(Qt::black), 0.2));
         p->fillRect(header, border);
     }
-    p->setPen(QPen(m_accent, 0.06));
-    p->setBrush(Qt::NoBrush);
-    p->drawRect(QRectF(-H - 0.03, -0.01, 2 * H + 0.06, Tall + 0.04));
+    // The show portal round the opening: a broad border of glitter, its
+    // outer top corners rounded, edged in gold, with a gold stripe and a
+    // run of chaser lamps round the opening. The lamps chase while the
+    // doors move and stand lit, every other one, while they stand.
+    {
+        QPainterPath outer = openingEdge(Border, true);
+        QPainterPath frame = outer.subtracted(openingEdge(0, true));
+        if (m_glitter.isNull()) {
+            // A tile of glitter: the base colour, grainy, and a scatter of
+            // sparks, each a pixel or a small cross.
+            m_glitter = QImage(160, 160, QImage::Format_RGB32);
+            std::uint32_t seed = 99;
+            auto next = [&seed] {
+                seed = seed * 1664525u + 1013904223u;
+                return (seed >> 8) / double(1u << 24);
+            };
+            for (int y = 0; y < m_glitter.height(); ++y)
+                for (int x = 0; x < m_glitter.width(); ++x)
+                    m_glitter.setPixelColor(x, y, mix(Set::Glitter, QColor(Qt::black), 0.15 + 0.45 * next()));
+            for (int k = 0; k < 1400; ++k) {
+                const int x = int(next() * 160), y = int(next() * 160);
+                const double bright = next();
+                const QColor spark = mix(QColor("#ff6ec7"), QColor(Qt::white), bright);
+                m_glitter.setPixelColor(x, y, spark);
+                if (bright > 0.85) {
+                    for (auto [dx, dy] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                        m_glitter.setPixelColor((x + dx + 160) % 160, (y + dy + 160) % 160, mix(spark, Set::Glitter, 0.4));
+                }
+            }
+        }
+        QBrush glitter(m_glitter);
+        // The tile in pixels, whatever the scale.
+        glitter.setTransform(QTransform::fromScale(1 / scale, -1 / scale));
+        p->setPen(Qt::NoPen);
+        p->fillPath(frame, glitter);
+        // Light falling across it from above.
+        QLinearGradient sheen(0, Tall + Border, 0, 0);
+        sheen.setColorAt(0, alpha(QColor(Qt::white), 0.12));
+        sheen.setColorAt(1, alpha(QColor(Qt::black), 0.25));
+        p->fillPath(frame, sheen);
+        // A few sparks that twinkle as the doors run.
+        {
+            std::uint32_t seed = 7;
+            auto next = [&seed] {
+                seed = seed * 1664525u + 1013904223u;
+                return (seed >> 8) / double(1u << 24);
+            };
+            for (int k = 0; k < 90; ++k) {
+                const QPointF at((next() * 2 - 1) * (H + Border), next() * (Tall + Border));
+                const double phase = next() * 2 * M_PI, rate = 2 + 4 * next();
+                if (!frame.contains(at))
+                    continue;
+                const double glint = std::pow(std::max(0.0, std::sin(d.time() * rate + phase)), 6);
+                if (glint < 0.05)
+                    continue;
+                p->setBrush(alpha(QColor(Qt::white), glint));
+                p->drawPath(star(at, 0.07 * glint + 0.02, 0.012, 4));
+            }
+        }
+        // Gold edging, outside and in, and the stripe between.
+        p->setBrush(Qt::NoBrush);
+        p->setPen(QPen(Set::DeepGold, 0.07));
+        p->drawPath(openingEdge(Border - 0.035, false));
+        p->setPen(QPen(Set::Gold, 0.1, Qt::SolidLine, Qt::FlatCap));
+        p->drawPath(openingEdge(0.6, false));
+        p->setPen(QPen(mix(Set::Gold, QColor(Qt::black), 0.35), 0.06));
+        p->drawPath(openingEdge(0.03, false));
+        p->setPen(QPen(Set::Gold, 0.035));
+        p->drawPath(openingEdge(0.075, false));
+
+        // The chaser lamps, along a line between the stripe and the opening.
+        const QPainterPath run = openingEdge(0.32, false);
+        const double length = run.length();
+        const int lamps = int(length / 0.24);
+        const int chase = int(std::floor(d.time() * 9));
+        for (int k = 0; k <= lamps; ++k) {
+            const QPointF at = run.pointAtPercent(run.percentAtLength(length * k / lamps));
+            if (at.y() < 0.1)
+                continue;
+            const bool lit = d.time() > 0 ? (k + chase) % 3 != 0 : k % 2 == 0;
+            p->setPen(QPen(mix(Set::DeepGold, QColor(Qt::black), 0.3), 0.015));
+            p->setBrush(lit ? Set::Lamp : QColor("#5a4a3a"));
+            p->drawEllipse(at, 0.065, 0.065);
+            if (lit) {
+                QRadialGradient halo(at, 0.17);
+                halo.setColorAt(0, alpha(Set::Lamp, 0.55));
+                halo.setColorAt(1, alpha(Set::Lamp, 0));
+                p->setPen(Qt::NoPen);
+                p->setBrush(halo);
+                p->drawEllipse(at, 0.17, 0.17);
+            }
+        }
+    }
 
     // The hauling line, hanging in the stage-right wing from its pulley:
     // its marks run down as the doors are hauled open, up as they are
     // hauled shut.
     {
-        const double lx = H + 1.2;
-        const double top = Tall + Header * 0.55;
+        const double lx = H + 1.5;
+        const double top = Tall + 0.55;
         const QColor rope = mix(QColor("#d8c79a"), m_foreground, 0.2);
         p->setPen(QPen(alpha(m_foreground, 0.5), 0.04));
         p->setBrush(mix(masking, m_foreground, 0.25));

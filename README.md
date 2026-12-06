@@ -13,6 +13,7 @@ Each half of the doors is a row of panels on parallel tracks, the lead panel at 
 - **The rope.** An endless loop over a pulley at each end of the track, the two lead panels clamped to opposite runs, so one haul parts both halves. It stretches a little, has its own weight, and drags on its pulleys.
 - **The stagehand.** Hauls up to their strength, less the faster the rope already runs (their hands can only go so fast), and takes a moment to get a grip.
 - **Sound.** Synthesised as it plays: the hollow knock of each strike, the clack of a pickup, the rumble of the carriers in the track.
+- **The set.** The doors hang in a show portal: a broad glitter border edged in gold, with a run of chaser lamps round the opening that chase while the doors move. The doors carry a sunburst with confetti stars and a gold star on a medallion, painted across all the panels, so the picture breaks apart as they telescope. The set keeps its own colours whatever the desktop theme.
 
 The window shows the doors from the house, with the hauling line in the stage-right wing, and from above: the rope loop, a track for each panel, and the proscenium wall that hides the stack. Beside them are the readings (how far open, speeds, the stagehand's pull, the rope's tension, the energy in motion, the strikes) and the settings.
 
@@ -44,7 +45,7 @@ bin/test                                   # the tests, offscreen
 cmake --install build --prefix ~/.local    # into the app launcher
 ```
 
-The doors are 6 m wide and 4 m tall, the panels overlap by 12 cm, and the rest (panel weight, friction, the stagehand's pull, the bumpers' bounce) is representative rather than measured from any one set of doors. The picture on the doors is the app's own.
+The doors are 6 m wide and 4 m tall, the panels overlap by 12 cm, and the rest (panel weight, friction, the stagehand's pull, the bumpers' bounce) is representative rather than measured from any one set of doors. The set and the picture on the doors are the app's own design.
 
 ## License
 

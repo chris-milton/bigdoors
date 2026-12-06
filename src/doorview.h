@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QPointer>
 #include <QQuickPaintedItem>
 #include <QVariantMap>
@@ -48,4 +49,6 @@ private:
     QColor m_foreground = QColor("#e6e6e6");
     QColor m_background = QColor("#1e1e1e");
     QVariantMap m_colors;
+    // The proscenium's glitter, made once.
+    mutable QImage m_glitter;
 };
