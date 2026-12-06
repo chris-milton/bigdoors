@@ -4,12 +4,14 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QPainter>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtQml>
 #include <QtTest>
@@ -18,6 +20,7 @@
 #include "backend.h"
 #include "doors.h"
 #include "doorview.h"
+#include "prizes.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -409,6 +412,54 @@ private slots:
         QCOMPARE(backend.openFraction(), 0.0);
     }
 
+    // One thing stands behind the doors at a time, chosen from the list,
+    // stepping round it either way; anything not on it is refused.
+    void prizesStepRoundAndRefuseStrangers() {
+        Backend backend;
+        const QStringList keys = backend.prizes();
+        QVERIFY(keys.size() >= 5);
+        QCOMPARE(backend.prize(), keys.first());
+        QSignalSpy changed(&backend, &Backend::prizeChanged);
+        backend.stepPrize(1);
+        QCOMPARE(backend.prize(), keys[1]);
+        backend.stepPrize(-2);
+        QCOMPARE(backend.prize(), keys.last());
+        backend.stepPrize(1);
+        QCOMPARE(backend.prize(), keys.first());
+        backend.setPrize("a pony");
+        QCOMPARE(backend.prize(), keys.first());
+        backend.setPrize(keys.first());
+        QCOMPARE(changed.count(), 3);
+        // Choosing it touches nothing about the doors.
+        QCOMPARE(backend.openFraction(), 0.0);
+        QVERIFY(!backend.running());
+    }
+
+    // Each thing that can stand behind the doors draws a scene of its own,
+    // and a key that isn't one draws nothing.
+    void everyPrizeDrawsItsOwnScene() {
+        auto draw = [](const QString &key) {
+            QImage image(800, 440, QImage::Format_RGB32);
+            image.fill(Qt::black);
+            QPainter p(&image);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setTransform(QTransform(90, 0, 0, -90, 400, 420));
+            Prizes::paint(&p, key, Doors::HalfWidth, Doors::Height);
+            return image;
+        };
+        QImage blank(800, 440, QImage::Format_RGB32);
+        blank.fill(Qt::black);
+        QCOMPARE(draw("a pony"), blank);
+        QList<QImage> scenes;
+        for (const QString &key : Prizes::keys()) {
+            const QImage scene = draw(key);
+            QVERIFY2(scene != blank, qPrintable(key + " draws nothing"));
+            for (int k = 0; k < scenes.size(); ++k)
+                QVERIFY2(scene != scenes[k], qPrintable(key + " draws the same as " + Prizes::keys()[k]));
+            scenes << scene;
+        }
+    }
+
     void themeFallsBack() {
         QTemporaryDir dir;
         Theme theme(dir.path());
@@ -643,6 +694,45 @@ private slots:
         QTRY_VERIFY(front->property("chasing").toBool());
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
+
+        // P steps through what stands behind the doors, Shift+P steps back,
+        // and the menu shows each by name.
+        auto *menu = item(window->contentItem(), "prizeMenu");
+        QVERIFY(menu);
+        const QStringList prizes = backend.prizes();
+        QCOMPARE(menu->property("displayText").toString(), QString("A mystery prize"));
+        QTest::keyClick(window, Qt::Key_P);
+        QCOMPARE(backend.prize(), prizes[1]);
+        QCOMPARE(menu->property("currentIndex").toInt(), 1);
+        QCOMPARE(menu->property("displayText").toString(), QString("The host"));
+        QTest::keyClick(window, Qt::Key_P, Qt::ShiftModifier);
+        QCOMPARE(backend.prize(), prizes[0]);
+        QStringList names;
+        for (const QString &prize : prizes) {
+            backend.setPrize(prize);
+            const QString name = menu->property("displayText").toString();
+            QVERIFY2(!name.isEmpty() && name != prize && !names.contains(name), qPrintable(prize + " is shown as " + name));
+            names << name;
+        }
+        backend.setPrize(prizes[0]);
+
+        // Picked from the menu with the mouse, and the keyboard goes back to
+        // the rope.
+        auto *popup = menu->property("popup").value<QObject *>();
+        QVERIFY(popup);
+        QMetaObject::invokeMethod(popup, "open");
+        QTRY_VERIFY(popup->property("opened").toBool());
+        auto *list = qobject_cast<QQuickItem *>(popup->property("contentItem").value<QObject *>());
+        QVERIFY(list);
+        QQuickItem *choice = nullptr;
+        QTRY_VERIFY(QMetaObject::invokeMethod(list, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, choice), Q_ARG(int, 2)) && choice);
+        if (qEnvironmentVariableIsSet("BIGDOORS_TEST_MENU_SHOT"))
+            QTest::qWait(400), window->grabWindow().save(qEnvironmentVariable("BIGDOORS_TEST_MENU_SHOT"));
+        QTest::mouseClick(window, Qt::LeftButton, {}, choice->mapToScene(QPointF(choice->width() / 2, choice->height() / 2)).toPoint());
+        QTRY_VERIFY(!popup->property("visible").toBool());
+        QCOMPARE(backend.prize(), prizes[2]);
+        QTRY_VERIFY(item(window->contentItem(), "keys")->hasActiveFocus());
+        backend.setPrize(prizes[0]);
 
         // The arrow keys are held on the rope, and let go.
         QTest::keyPress(window, Qt::Key_Right);

@@ -2,6 +2,7 @@
 
 #include <QElapsedTimer>
 #include <QObject>
+#include <QStringList>
 #include <QTimer>
 #include <vector>
 
@@ -23,6 +24,8 @@ class Backend : public QObject {
     Q_PROPERTY(int maxPanels READ maxPanels CONSTANT)
 
     Q_PROPERTY(int haul READ haul WRITE setHaul NOTIFY hauling)
+    Q_PROPERTY(QString prize READ prize WRITE setPrize NOTIFY prizeChanged)
+    Q_PROPERTY(QStringList prizes READ prizes CONSTANT)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(bool slowMotion READ slowMotion WRITE setSlowMotion NOTIFY slowMotionChanged)
 
@@ -62,6 +65,14 @@ public:
     // Every panel back in its shut place, at rest.
     Q_INVOKABLE void reset();
 
+    // What stands behind the doors, one of prizes(); anything else is
+    // ignored.
+    QString prize() const { return m_prize; }
+    void setPrize(const QString &prize);
+    QStringList prizes() const;
+    // The next one in the list (or a negative step back), round and round.
+    Q_INVOKABLE void stepPrize(int step);
+
     int haul() const { return m_doors.haul(); }
     void setHaul(int haul);
     bool paused() const { return m_paused; }
@@ -95,6 +106,7 @@ public:
 signals:
     void settingsChanged();
     void hauling();
+    void prizeChanged();
     void pausedChanged();
     void slowMotionChanged();
     void runningChanged();
@@ -114,4 +126,5 @@ private:
     int m_strikeCount = 0;
     std::vector<Flash> m_flashes;
     double m_quiet = 0;
+    QString m_prize = prizes().constFirst();
 };

@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "backend.h"
+#include "prizes.h"
 
 namespace {
 
@@ -147,6 +148,11 @@ void DoorView::setBackend(Backend *backend) {
     if (m_backend) {
         connect(m_backend, &Backend::stepped, this, [this] { update(); });
         connect(m_backend, &Backend::settingsChanged, this, [this] { update(); });
+        // What stands behind the doors is drawn with the stage, once.
+        connect(m_backend, &Backend::prizeChanged, this, [this] {
+            m_stale = true;
+            update();
+        });
     }
     emit changed();
 }
@@ -265,38 +271,28 @@ QTransform DoorView::world() const {
 }
 
 void DoorView::paintBackdrop(QPainter *p) const {
-    // Behind the doors: the stage lit for the reveal, a spotlight on a
-    // turntable.
+    // Behind the doors: the stage, whatever stands on it for the reveal, and
+    // a spotlight on it, falling as light does, brightening what it falls on.
     QLinearGradient back(0, 0, 0, Tall);
     back.setColorAt(0, mix(m_background, m_accent, 0.18));
     back.setColorAt(1, mix(m_background, QColor(Qt::black), 0.5));
     p->fillRect(QRectF(-H, 0, 2 * H, Tall), back);
+    const QString prize = m_backend ? m_backend->prize() : QString();
+    Prizes::paint(p, prize, H, Tall);
+    if (!Prizes::spotlit(prize))
+        return;
     QPainterPath beam;
-    beam.moveTo(-0.25, Tall);
-    beam.lineTo(0.25, Tall);
-    beam.lineTo(1.6, 0.15);
-    beam.lineTo(-1.6, 0.15);
+    beam.moveTo(-0.3, Tall);
+    beam.lineTo(0.3, Tall);
+    beam.lineTo(2.3, 0.05);
+    beam.lineTo(-2.3, 0.05);
     beam.closeSubpath();
     QLinearGradient light(0, Tall, 0, 0);
-    light.setColorAt(0, alpha(QColor(Qt::white), 0.05));
-    light.setColorAt(1, alpha(mix(QColor(Qt::white), m_accent, 0.4), 0.35));
+    light.setColorAt(0, alpha(QColor(Qt::white), 0.04));
+    light.setColorAt(1, alpha(mix(QColor(Qt::white), m_accent, 0.3), 0.22));
+    p->setCompositionMode(QPainter::CompositionMode_Screen);
     p->fillPath(beam, light);
-    p->setPen(Qt::NoPen);
-    p->setBrush(mix(m_foreground, m_background, 0.55));
-    p->drawEllipse(QPointF(0, 0.18), 1.7, 0.2);
-    p->setBrush(alpha(m_accent, 0.6));
-    p->drawEllipse(QPointF(0, 0.22), 1.5, 0.14);
-    // Something under a cloth, waiting.
-    QPainterPath cloth;
-    cloth.moveTo(-0.8, 0.25);
-    cloth.cubicTo(-0.85, 1.0, -0.5, 1.45, 0, 1.5);
-    cloth.cubicTo(0.5, 1.45, 0.85, 1.0, 0.8, 0.25);
-    cloth.closeSubpath();
-    p->setBrush(mix(color("red", QColor("#c0392b")), m_background, 0.2));
-    p->drawPath(cloth);
-    p->setPen(QPen(alpha(QColor(Qt::black), 0.25), 0.03));
-    for (double x : {-0.45, 0.0, 0.45})
-        p->drawLine(QPointF(x, 0.3), QPointF(x * 0.6, 1.4));
+    p->setCompositionMode(QPainter::CompositionMode_SourceOver);
 }
 
 void DoorView::paintSurround(QPainter *p) {

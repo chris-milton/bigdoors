@@ -29,6 +29,18 @@ ApplicationWindow {
     function updateHaul() { backend.haul = (rightHeld ? 1 : 0) - (leftHeld ? 1 : 0) }
     onActiveChanged: if (!active) { rightHeld = false; leftHeld = false; updateHaul() }
 
+    // What can stand behind the doors, by the backend's keys. A binding
+    // that calls qsTr, so the names follow a change of language.
+    readonly property var prizeNames: ({
+        mystery: qsTr("A mystery prize"),
+        host: qsTr("The host"),
+        car: qsTr("A new car"),
+        dinette: qsTr("A dinette set"),
+        lounge: qsTr("A living room suite"),
+        trip: qsTr("A trip to the tropics"),
+        empty: qsTr("Nothing at all")
+    })
+
     function number(value, decimals) {
         // Reading translator.language re-renders numbers when the language
         // changes.
@@ -48,6 +60,8 @@ ApplicationWindow {
     Shortcut { sequence: "Shift+F"; onActivated: backend.setFriction(backend.friction - 0.25) }
     Shortcut { sequence: "S"; onActivated: backend.setStrength(backend.strength + 0.1) }
     Shortcut { sequence: "Shift+S"; onActivated: backend.setStrength(backend.strength - 0.1) }
+    Shortcut { sequence: "P"; onActivated: backend.stepPrize(1) }
+    Shortcut { sequence: "Shift+P"; onActivated: backend.stepPrize(-1) }
     Shortcut { sequence: "B"; onActivated: backend.setBounce(backend.bounce + 0.25) }
     Shortcut { sequence: "Shift+B"; onActivated: backend.setBounce(backend.bounce - 0.25) }
 
@@ -206,6 +220,57 @@ ApplicationWindow {
                     Reading { label: qsTr("Energy in motion"); value: qsTr("%1 J").arg(win.number(backend.energy, 0)) }
                     Reading { label: qsTr("Panels moving"); value: win.number(backend.moving, 0) }
                     Reading { objectName: "strikes"; label: qsTr("Strikes"); value: win.number(backend.strikes, 0) }
+
+                    RowLayout {
+                        Layout.topMargin: 16
+                        Layout.fillWidth: true
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("Behind the doors")
+                            font.bold: true
+                            color: theme.accent
+                            elide: Text.ElideRight
+                        }
+                        Label {
+                            text: "P, Shift+P"
+                            color: win.muted
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    // The menu never takes the keyboard, so the arrow keys
+                    // stay on the rope.
+                    ComboBox {
+                        id: prizeMenu
+                        objectName: "prizeMenu"
+                        Layout.fillWidth: true
+                        implicitHeight: 44
+                        focusPolicy: Qt.NoFocus
+                        Material.roundedScale: theme.radius
+                        model: backend.prizes
+                        currentIndex: backend.prizes.indexOf(backend.prize)
+                        displayText: win.prizeNames[backend.prize] || ""
+                        onActivated: (index) => backend.prize = backend.prizes[index]
+                        // Drawn plainly, like the help: the style's own
+                        // background leans on a shadow effect that not every
+                        // graphics stack draws.
+                        popup.background: Rectangle {
+                            color: theme.background
+                            border.color: theme.colors.selection || win.muted
+                            radius: Math.min(4, theme.radius)
+                        }
+                        delegate: MenuItem {
+                            required property string modelData
+                            required property int index
+                            width: ListView.view.width
+                            text: win.prizeNames[modelData] || ""
+                            highlighted: prizeMenu.highlightedIndex === index
+                        }
+                    }
+                    Connections {
+                        target: prizeMenu.popup
+                        function onClosed() { keys.forceActiveFocus() }
+                    }
 
                     Label {
                         Layout.topMargin: 16
@@ -369,6 +434,7 @@ ApplicationWindow {
                     { keys: "F", action: qsTr("More track friction (Shift: less)") },
                     { keys: "S", action: qsTr("A stronger stagehand (Shift: weaker)") },
                     { keys: "B", action: qsTr("Livelier bumpers (Shift: deader)") },
+                    { keys: "P", action: qsTr("Change what's behind the doors (Shift: back)") },
                     { keys: "R", action: qsTr("Shut the doors at once") },
                     { keys: "Space", action: qsTr("Pause or carry on") },
                     { keys: "T", action: qsTr("Slow motion") },

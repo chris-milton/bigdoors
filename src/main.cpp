@@ -75,6 +75,19 @@ int main(int argc, char *argv[]) {
             backend.setHaul(haul > 0 ? 1 : -1);
             QTimer::singleShot(int(std::abs(haul) * 1000), &app, [&backend] { backend.setHaul(0); });
         }
+        // BIGDOORS_LOOK_PRIZE puts that behind the doors, and
+        // BIGDOORS_LOOK_OPEN starts with them hauled all the way open, to
+        // see it.
+        if (const QString prize = qEnvironmentVariable("BIGDOORS_LOOK_PRIZE"); !prize.isEmpty())
+            backend.setPrize(prize);
+        if (qEnvironmentVariableIsSet("BIGDOORS_LOOK_OPEN")) {
+            backend.setHaul(1);
+            for (int k = 0; k < 800; ++k)
+                backend.advance(0.01);
+            backend.setHaul(0);
+            for (int k = 0; k < 500; ++k)
+                backend.advance(0.01);
+        }
         const int delay = qEnvironmentVariableIsSet("OMARCHY_LOOK_DELAY_MS") ? qEnvironmentVariableIntValue("OMARCHY_LOOK_DELAY_MS") : 1500;
         QTimer::singleShot(800 + keys.size() * 300 + delay, &app, [&engine, shot] {
             if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()))

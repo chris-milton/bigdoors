@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "prizes.h"
+
 namespace {
 
 // How long a strike's flash lasts, seconds of simulated time.
@@ -69,6 +71,21 @@ void Backend::reset() {
     m_flashes.clear();
     emit hauling();
     emit stepped();
+}
+
+QStringList Backend::prizes() const { return Prizes::keys(); }
+
+void Backend::setPrize(const QString &prize) {
+    if (prize == m_prize || !prizes().contains(prize))
+        return;
+    m_prize = prize;
+    emit prizeChanged();
+}
+
+void Backend::stepPrize(int step) {
+    const QStringList keys = prizes();
+    const int n = int(keys.size());
+    setPrize(keys[((int(keys.indexOf(m_prize)) + step) % n + n) % n]);
 }
 
 void Backend::setHaul(int haul) {
