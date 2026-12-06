@@ -41,6 +41,13 @@ ApplicationWindow {
         empty: qsTr("Nothing at all")
     })
 
+    // The simulation works in SI; the window shows Imperial units.
+    readonly property real feet: 3.28084
+    readonly property real inches: 39.3701
+    readonly property real pounds: 2.20462       // per kilogram
+    readonly property real poundsForce: 0.224809 // per newton
+    readonly property real footPounds: 0.737562  // per joule
+
     function number(value, decimals) {
         // Reading translator.language re-renders numbers when the language
         // changes.
@@ -212,12 +219,12 @@ ApplicationWindow {
                     }
 
                     Reading { label: qsTr("Open"); value: qsTr("%1 %").arg(win.number(100 * backend.openFraction, 0)) }
-                    Reading { label: qsTr("Clear width"); value: qsTr("%1 m").arg(win.number(backend.clearWidth, 2)) }
-                    Reading { label: qsTr("Lead panel speed"); value: qsTr("%1 m/s").arg(win.number(Math.abs(backend.leadSpeed), 2)) }
-                    Reading { label: qsTr("Rope speed"); value: qsTr("%1 m/s").arg(win.number(Math.abs(backend.ropeSpeed), 2)) }
-                    Reading { label: qsTr("Stagehand's pull"); value: qsTr("%1 N").arg(win.number(Math.abs(backend.pull), 0)) }
-                    Reading { label: qsTr("Rope tension at the clamps"); value: qsTr("%1 N").arg(win.number(Math.abs(backend.tension), 0)) }
-                    Reading { label: qsTr("Energy in motion"); value: qsTr("%1 J").arg(win.number(backend.energy, 0)) }
+                    Reading { label: qsTr("Clear width"); value: qsTr("%1 ft").arg(win.number(backend.clearWidth * win.feet, 1)) }
+                    Reading { label: qsTr("Lead panel speed"); value: qsTr("%1 ft/s").arg(win.number(Math.abs(backend.leadSpeed) * win.feet, 1)) }
+                    Reading { label: qsTr("Rope speed"); value: qsTr("%1 ft/s").arg(win.number(Math.abs(backend.ropeSpeed) * win.feet, 1)) }
+                    Reading { label: qsTr("Stagehand's pull"); value: qsTr("%1 lbf").arg(win.number(Math.abs(backend.pull) * win.poundsForce, 0)) }
+                    Reading { label: qsTr("Rope tension at the clamps"); value: qsTr("%1 lbf").arg(win.number(Math.abs(backend.tension) * win.poundsForce, 0)) }
+                    Reading { label: qsTr("Energy in motion"); value: qsTr("%1 ft·lbf").arg(win.number(backend.energy * win.footPounds, 0)) }
                     Reading { label: qsTr("Panels moving"); value: win.number(backend.moving, 0) }
                     Reading { objectName: "strikes"; label: qsTr("Strikes"); value: win.number(backend.strikes, 0) }
 
@@ -295,7 +302,7 @@ ApplicationWindow {
                         value: backend.weight
                         from: 0.3
                         to: 3
-                        shown: qsTr("%1 kg").arg(win.number(backend.panelMass, 0))
+                        shown: qsTr("%1 lb").arg(win.number(backend.panelMass * win.pounds, 0))
                         hint: "W, Shift+W"
                         onMoved: (v) => backend.setWeight(v)
                     }
@@ -313,7 +320,7 @@ ApplicationWindow {
                         value: backend.strength
                         from: 0.2
                         to: 3
-                        shown: qsTr("%1 N").arg(win.number(220 * backend.strength, 0))
+                        shown: qsTr("%1 lbf").arg(win.number(220 * backend.strength * win.poundsForce, 0))
                         hint: "S, Shift+S"
                         onMoved: (v) => backend.setStrength(v)
                     }
@@ -330,10 +337,10 @@ ApplicationWindow {
                     Label {
                         Layout.topMargin: 12
                         Layout.fillWidth: true
-                        text: qsTr("%1 × %2 m panels each side, overlapping %3 m. Press ? for the keys.")
+                        text: qsTr("%1 × %2 ft panels each side, overlapping %3 in. Press ? for the keys.")
                             .arg(win.number(backend.panels, 0))
-                            .arg(win.number(backend.panelWidth, 2))
-                            .arg(win.number(0.12, 2))
+                            .arg(win.number(backend.panelWidth * win.feet, 1))
+                            .arg(win.number(0.12 * win.inches, 1))
                         wrapMode: Text.Wrap
                         color: win.muted
                         font.pixelSize: 12

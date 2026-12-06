@@ -45,7 +45,7 @@ bin/test                                   # the tests, offscreen
 cmake --install build --prefix ~/.local    # into the app launcher
 ```
 
-The doors are 8 m wide and 4 m tall, the panels overlap by 12 cm, and the rest (panel weight, friction, the stagehand's pull, the bumpers' bounce) is representative rather than measured from any one set of doors. The set and the picture on the doors are the app's own design.
+The doors are about 26 ft wide and 13 ft tall, the panels overlap by about 4¾ in, and the rest (panel weight, friction, the stagehand's pull, the bumpers' bounce) is representative rather than measured from any one set of doors. The set and the picture on the doors are the app's own design.
 
 ### Windows
 
