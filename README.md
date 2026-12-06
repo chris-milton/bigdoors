@@ -45,6 +45,12 @@ cmake --install build --prefix ~/.local    # into the app launcher
 
 The doors are 8 m wide and 4 m tall, the panels overlap by 12 cm, and the rest (panel weight, friction, the stagehand's pull, the bumpers' bounce) is representative rather than measured from any one set of doors. The set and the picture on the doors are the app's own design.
 
+### Windows
+
+`bin/windows` cross-compiles a Windows build with MinGW in a Fedora container (it needs podman or docker), and zips it as `dist/bigdoors-<version>-windows-x64.zip`. Inside is a portable `Big Doors` folder for 64-bit Windows 10 or later: unzip it anywhere and run `bigdoors.exe`, with nothing to install. The Qt DLLs, plugins and QML modules it needs sit beside it.
+
+On Windows there's no Omarchy theme or language to follow, so the window uses its dark default palette, in English.
+
 ## License
 
 See [LICENSE](LICENSE).

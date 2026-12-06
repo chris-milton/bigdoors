@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Test)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -18,11 +18,21 @@ list(REMOVE_ITEM bigdoors_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(bigdoors_core STATIC ${bigdoors_sources})
 target_include_directories(bigdoors_core PUBLIC src)
 target_link_libraries(bigdoors_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2)
 target_compile_options(bigdoors_core PUBLIC -Wall -Wextra)
 
 add_executable(bigdoors src/main.cpp src/resources.qrc)
 target_link_libraries(bigdoors PRIVATE bigdoors_core)
+
+# The Windows build (bin/windows) is a windowed app, with no console behind
+# it, and carries its icon, rendered from the SVG, as a resource.
+if(WIN32)
+  set_target_properties(bigdoors PROPERTIES WIN32_EXECUTABLE ON)
+  if(BIGDOORS_ICON)
+    file(WRITE ${CMAKE_BINARY_DIR}/bigdoors.rc "IDI_ICON1 ICON \"${BIGDOORS_ICON}\"\n")
+    target_sources(bigdoors PRIVATE ${CMAKE_BINARY_DIR}/bigdoors.rc)
+  endif()
+endif()
 
 # The tests load the real Main.qml, so they carry the resources too.
 enable_testing()
