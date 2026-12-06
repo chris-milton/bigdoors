@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#1e1e1e"/>
+  <rect x="8" y="10" width="48" height="44" rx="2" fill="#FFD60A"/>
+  <rect x="11" y="13" width="42" height="38" fill="#2b2b2b"/>
+  <!-- the left half's panels, stacked toward the jamb -->
+  <rect x="11" y="13" width="9" height="38" fill="#5b7bd5"/>
+  <rect x="17" y="13" width="9" height="38" fill="#7d97e0" stroke="#1e1e1e" stroke-width="1"/>
+  <!-- the right half's -->
+  <rect x="44" y="13" width="9" height="38" fill="#5b7bd5"/>
+  <rect x="38" y="13" width="9" height="38" fill="#7d97e0" stroke="#1e1e1e" stroke-width="1"/>
+  <!-- the opening, lit -->
+  <path d="M30 13 L34 13 L37 51 L27 51 Z" fill="#FFD60A" opacity="0.35"/>
+  <!-- the arrows: the doors part -->
+  <path d="M27 32 l-5 -4 v8 z M37 32 l5 -4 v8 z" fill="#FFD60A"/>
+</svg>

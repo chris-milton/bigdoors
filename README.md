@@ -1,0 +1,51 @@
+# Big Doors
+
+![Big Doors, hauled part open](docs/screenshot.png)
+
+A physics simulation of big telescoping stage doors that part at the centre, worked entirely by hand. There is no motor: a stagehand hauls a rope, and the panels run, strike, coast and settle on their own momentum.
+
+Each half of the doors is a row of panels on parallel tracks, the lead panel at the centre furthest upstage. Haul the doors open and the lead panel slides in behind its neighbour until it strikes that panel's bumper and pushes it along, then the pair strike the next, and so on out to the jamb panel, until the whole stack stands in the wings behind the proscenium. Haul them shut and the lead panel runs out from behind the stack, snatching up each panel on its pickup catch in turn. Let go of the rope at any point and the doors coast, slowing on the track's friction, bouncing a little off whatever they hit.
+
+## What's simulated
+
+- **The panels.** Each has its own mass (built of a timber frame and a hard skin, by its area), rolls on carriers with rolling friction, and stands still unless pushed harder than friction holds it.
+- **The stops.** Between neighbouring panels: a felt-faced bumper when a panel has run all the way behind the next, and a pickup catch when two panels overlap by only a hand's width. The lead panels stop at the centre, and the jamb panels at the jamb (shut) or the end of the track (open). Each strike bounces back part of its closing speed, flashes on the stage and the plan, and knocks.
+- **The rope.** An endless loop over a pulley at each end of the track, the two lead panels clamped to opposite runs, so one haul parts both halves. It stretches a little, has its own weight, and drags on its pulleys.
+- **The stagehand.** Hauls up to their strength, less the faster the rope already runs (their hands can only go so fast), and takes a moment to get a grip.
+- **Sound.** Synthesised as it plays: the hollow knock of each strike, the clack of a pickup, the rumble of the carriers in the track.
+
+The window shows the doors from the house, with the hauling line in the stage-right wing, and from above: the rope loop, a track for each panel, and the proscenium wall that hides the stack. Beside them are the readings (how far open, speeds, the stagehand's pull, the rope's tension, the energy in motion, the strikes) and the settings.
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `→` (hold) | Haul the doors open |
+| `←` (hold) | Haul the doors shut |
+| `↑` / `↓` | More or fewer panels each side (2 to 6; rehangs the doors shut) |
+| `W` / `Shift+W` | Heavier or lighter panels |
+| `F` / `Shift+F` | More or less track friction |
+| `S` / `Shift+S` | A stronger or weaker stagehand |
+| `B` / `Shift+B` | Livelier or deader bumpers |
+| `R` | Shut the doors at once |
+| `Space` | Pause or carry on |
+| `T` | Slow motion |
+| `M` | Sound off or on |
+| `?` | Show or hide the shortcuts |
+| `Q` | Quit |
+
+## Building
+
+Needs Qt 6 (base, declarative, multimedia, SVG) and CMake.
+
+```sh
+bin/build                                  # into build/
+bin/test                                   # the tests, offscreen
+cmake --install build --prefix ~/.local    # into the app launcher
+```
+
+The doors are 6 m wide and 4 m tall, the panels overlap by 12 cm, and the rest (panel weight, friction, the stagehand's pull, the bumpers' bounce) is representative rather than measured from any one set of doors. The picture on the doors is the app's own.
+
+## License
+
+See [LICENSE](LICENSE).
