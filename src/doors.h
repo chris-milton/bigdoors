@@ -31,7 +31,7 @@ public:
     static constexpr int MaxPanels = 6;
 
     // Each half of the opening, centre to jamb, and the doors' height.
-    static constexpr double HalfWidth = 3.0;
+    static constexpr double HalfWidth = 4.0;
     static constexpr double Height = 4.0;
     // How far neighbouring panels overlap with the doors shut.
     static constexpr double Overlap = 0.12;

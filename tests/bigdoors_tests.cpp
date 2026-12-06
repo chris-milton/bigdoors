@@ -625,6 +625,25 @@ private slots:
         QVERIFY(status);
         QCOMPARE(status->property("text").toString(), QString("Shut"));
 
+        // The portal's lamps chase with the doors standing shut: the stage
+        // keeps changing though nothing moves, and stops once the window is
+        // put away.
+        auto *front = item(window->contentItem(), "front");
+        auto *plan = item(window->contentItem(), "plan");
+        QVERIFY(front && plan);
+        QVERIFY(front->property("chasing").toBool());
+        QVERIFY(!plan->property("chasing").toBool());
+        QVERIFY(!backend.running());
+        const QRect stage = front->mapRectToScene(QRectF(0, 0, front->width(), front->height())).toRect();
+        const QImage before = window->grabWindow().copy(stage);
+        QTRY_VERIFY_WITH_TIMEOUT(window->grabWindow().copy(stage) != before, 1000);
+        window->showMinimized();
+        QTRY_VERIFY(!front->property("chasing").toBool());
+        window->showNormal();
+        QTRY_VERIFY(front->property("chasing").toBool());
+        window->requestActivate();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+
         // The arrow keys are held on the rope, and let go.
         QTest::keyPress(window, Qt::Key_Right);
         QCOMPARE(backend.haul(), 1);
