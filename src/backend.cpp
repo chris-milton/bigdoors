@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "sound.h"
-
 namespace {
 
 // How long a strike's flash lasts, seconds of simulated time.
@@ -14,16 +12,12 @@ constexpr double SlowRate = 0.2;
 
 } // namespace
 
-Backend::Backend(bool sound, QObject *parent) : QObject(parent) {
-    if (sound)
-        m_sound = std::make_unique<Sound>();
+Backend::Backend(QObject *parent) : QObject(parent) {
     // About sixty frames a second, only while something moves.
     m_timer.setInterval(16);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Backend::tick);
 }
-
-Backend::~Backend() = default;
 
 void Backend::configure(Doors::Settings settings) {
     m_doors.configure(settings);
@@ -73,8 +67,6 @@ void Backend::setBounce(double bounce) {
 void Backend::reset() {
     m_doors.close();
     m_flashes.clear();
-    if (m_sound)
-        m_sound->setRolling(0);
     emit hauling();
     emit stepped();
 }
@@ -94,8 +86,6 @@ void Backend::setPaused(bool paused) {
     emit pausedChanged();
     if (m_paused) {
         m_timer.stop();
-        if (m_sound)
-            m_sound->setRolling(0);
         emit runningChanged();
     } else {
         wake();
@@ -108,17 +98,6 @@ void Backend::setSlowMotion(bool slow) {
     m_slow = slow;
     emit slowMotionChanged();
 }
-
-void Backend::setMuted(bool muted) {
-    if (muted == m_muted)
-        return;
-    m_muted = muted;
-    if (m_sound && muted)
-        m_sound->setRolling(0);
-    emit mutedChanged();
-}
-
-bool Backend::soundWorks() const { return m_sound && m_sound->working(); }
 
 int Backend::moving() const {
     int count = 0;
@@ -166,23 +145,6 @@ void Backend::advance(double seconds) {
     for (const auto &strike : m_doors.takeStrikes()) {
         ++m_strikeCount;
         m_flashes.push_back({strike, 0});
-        // Each strike knocks the flats; a half still knocking a moment ago
-        // only rattles.
-        const double now = m_doors.time();
-        if (m_sound && !m_muted) {
-            const bool rattle = now - m_lastKnock[strike.half] < 0.03;
-            if (!rattle || strike.impulse > 20)
-                m_sound->knock(std::min(1.5, strike.impulse / 40.0), strike.pickup, strike.half == 0 ? -0.5 : 0.5);
-        }
-        m_lastKnock[strike.half] = now;
-    }
-    if (m_sound && !m_muted) {
-        // The carriers rumble in the track with the panels' speed.
-        double speed = 0;
-        for (int h = 0; h < 2; ++h)
-            for (int i = 0; i < panels(); ++i)
-                speed += std::abs(m_doors.velocity(h, i));
-        m_sound->setRolling(std::min(1.0, speed / (2.0 * panels())));
     }
     emit stepped();
 }

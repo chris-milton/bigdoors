@@ -9,10 +9,9 @@ Each half of the doors is a row of panels on parallel tracks, the lead panel at 
 ## What's simulated
 
 - **The panels.** Each has its own mass (built of a timber frame and a hard skin, by its area), rolls on carriers with rolling friction, and stands still unless pushed harder than friction holds it.
-- **The stops.** Between neighbouring panels: a felt-faced bumper when a panel has run all the way behind the next, and a pickup catch when two panels overlap by only a hand's width. The lead panels stop at the centre, and the jamb panels at the jamb (shut) or the end of the track (open). Each strike bounces back part of its closing speed, flashes on the stage and the plan, and knocks.
+- **The stops.** Between neighbouring panels: a felt-faced bumper when a panel has run all the way behind the next, and a pickup catch when two panels overlap by only a hand's width. The lead panels stop at the centre, and the jamb panels at the jamb (shut) or the end of the track (open). Each strike bounces back part of its closing speed and flashes on the stage and the plan.
 - **The rope.** An endless loop over a pulley at each end of the track, the two lead panels clamped to opposite runs, so one haul parts both halves. It stretches a little, has its own weight, and drags on its pulleys.
 - **The stagehand.** Hauls up to their strength, less the faster the rope already runs (their hands can only go so fast), and takes a moment to get a grip.
-- **Sound.** Synthesised as it plays: the hollow knock of each strike, the clack of a pickup, the rumble of the carriers in the track.
 - **The set.** The doors hang in a show portal: a broad glitter border edged in gold, with a run of chaser lamps round the opening that chase while the doors move. The doors carry a sunburst with confetti stars and a gold star on a medallion, painted across all the panels, so the picture breaks apart as they telescope. The set keeps its own colours whatever the desktop theme.
 
 The window shows the doors from the house, with the hauling line in the stage-right wing, and from above: the rope loop, a track for each panel, and the proscenium wall that hides the stack. Beside them are the readings (how far open, speeds, the stagehand's pull, the rope's tension, the energy in motion, the strikes) and the settings.
@@ -31,13 +30,12 @@ The window shows the doors from the house, with the hauling line in the stage-ri
 | `R` | Shut the doors at once |
 | `Space` | Pause or carry on |
 | `T` | Slow motion |
-| `M` | Sound off or on |
 | `?` | Show or hide the shortcuts |
 | `Q` | Quit |
 
 ## Building
 
-Needs Qt 6 (base, declarative, multimedia, SVG) and CMake.
+Needs Qt 6 (base, declarative, SVG) and CMake.
 
 ```sh
 bin/build                                  # into build/

@@ -373,7 +373,7 @@ private slots:
 
     // The backend runs the doors only while something moves.
     void backendRunsOnlyWhileTheDoorsMove() {
-        Backend backend(false);
+        Backend backend;
         QVERIFY(!backend.running());
         backend.setHaul(1);
         QVERIFY(backend.running());
@@ -389,7 +389,7 @@ private slots:
     // A new panel count rehangs the doors shut; the other settings change
     // with the doors as they stand.
     void settingsKeepToTheirRanges() {
-        Backend backend(false);
+        Backend backend;
         backend.setPanels(99);
         QCOMPARE(backend.panels(), Doors::MaxPanels);
         backend.setPanels(0);
@@ -602,7 +602,7 @@ private slots:
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend(false);
+        Backend backend;
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -652,8 +652,6 @@ private slots:
         QVERIFY(!backend.paused());
         QTest::keyClick(window, Qt::Key_T);
         QVERIFY(backend.slowMotion());
-        QTest::keyClick(window, Qt::Key_M);
-        QVERIFY(backend.muted());
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');

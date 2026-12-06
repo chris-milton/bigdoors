@@ -39,7 +39,6 @@ ApplicationWindow {
     Shortcut { sequence: "Q"; onActivated: Qt.quit() }
     Shortcut { sequence: "Space"; onActivated: backend.paused = !backend.paused }
     Shortcut { sequence: "T"; onActivated: backend.slowMotion = !backend.slowMotion }
-    Shortcut { sequence: "M"; onActivated: backend.muted = !backend.muted }
     Shortcut { sequence: "R"; onActivated: backend.reset() }
     Shortcut { sequence: "Up"; onActivated: backend.setPanels(backend.panels + 1) }
     Shortcut { sequence: "Down"; onActivated: backend.setPanels(backend.panels - 1) }
@@ -274,14 +273,6 @@ ApplicationWindow {
                         color: win.muted
                         font.pixelSize: 12
                     }
-                    Label {
-                        Layout.fillWidth: true
-                        visible: !backend.soundWorks
-                        text: qsTr("No sound: there's no audio output to play it on.")
-                        wrapMode: Text.Wrap
-                        color: theme.colors.red || theme.accent
-                        font.pixelSize: 12
-                    }
                 }
             }
         }
@@ -381,7 +372,6 @@ ApplicationWindow {
                     { keys: "R", action: qsTr("Shut the doors at once") },
                     { keys: "Space", action: qsTr("Pause or carry on") },
                     { keys: "T", action: qsTr("Slow motion") },
-                    { keys: "M", action: qsTr("Sound off or on") },
                     { keys: "?", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Q", action: qsTr("Quit") }
                 ]

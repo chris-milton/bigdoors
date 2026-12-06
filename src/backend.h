@@ -3,12 +3,9 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
-#include <memory>
 #include <vector>
 
 #include "doors.h"
-
-class Sound;
 
 // The doors, run in real time while anything moves or anyone hauls, and the
 // readings the window shows. The doors move only by the rope: holding a
@@ -28,8 +25,6 @@ class Backend : public QObject {
     Q_PROPERTY(int haul READ haul WRITE setHaul NOTIFY hauling)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(bool slowMotion READ slowMotion WRITE setSlowMotion NOTIFY slowMotionChanged)
-    Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY mutedChanged)
-    Q_PROPERTY(bool soundWorks READ soundWorks CONSTANT)
 
     Q_PROPERTY(double openFraction READ openFraction NOTIFY stepped)
     Q_PROPERTY(double clearWidth READ clearWidth NOTIFY stepped)
@@ -43,9 +38,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
 
 public:
-    // With sound off, nothing is played (the tests).
-    explicit Backend(bool sound = true, QObject *parent = nullptr);
-    ~Backend() override;
+    explicit Backend(QObject *parent = nullptr);
 
     const Doors &doors() const { return m_doors; }
 
@@ -75,9 +68,6 @@ public:
     void setPaused(bool paused);
     bool slowMotion() const { return m_slow; }
     void setSlowMotion(bool slow);
-    bool muted() const { return m_muted; }
-    void setMuted(bool muted);
-    bool soundWorks() const;
 
     double openFraction() const { return m_doors.openFraction(); }
     double clearWidth() const { return m_doors.clearWidth(); }
@@ -107,7 +97,6 @@ signals:
     void hauling();
     void pausedChanged();
     void slowMotionChanged();
-    void mutedChanged();
     void runningChanged();
     void stepped();
 
@@ -118,16 +107,11 @@ private:
     void wake();
 
     Doors m_doors;
-    std::unique_ptr<Sound> m_sound;
     QTimer m_timer;
     QElapsedTimer m_clock;
     bool m_paused = false;
     bool m_slow = false;
-    bool m_muted = false;
     int m_strikeCount = 0;
     std::vector<Flash> m_flashes;
-    // When each half last knocked, so a stack settling rattles rather than
-    // buzzes.
-    double m_lastKnock[2] = {-1, -1};
     double m_quiet = 0;
 };
