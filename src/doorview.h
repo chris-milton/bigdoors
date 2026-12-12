@@ -7,7 +7,7 @@
 #include <QQuickPaintedItem>
 #include <QTimer>
 #include <QTransform>
-#include <QVariantMap>
+#include <QtQmlIntegration/qqmlintegration.h>
 #include <vector>
 
 class Backend;
@@ -27,12 +27,16 @@ class QWindow;
 // adds what moves: the shadows, the flashes, the lamps and the rope.
 class DoorView : public QQuickPaintedItem {
     Q_OBJECT
+    QML_ELEMENT
     Q_PROPERTY(Backend *source READ backend WRITE setBackend NOTIFY changed)
     Q_PROPERTY(bool plan READ plan WRITE setPlan NOTIFY changed)
     Q_PROPERTY(QColor accent MEMBER m_accent NOTIFY changed)
     Q_PROPERTY(QColor foreground MEMBER m_foreground NOTIFY changed)
     Q_PROPERTY(QColor background MEMBER m_background NOTIFY changed)
-    Q_PROPERTY(QVariantMap colors MEMBER m_colors NOTIFY changed)
+    // The window's signal colors, which the stage's own colors lean toward.
+    Q_PROPERTY(QColor red MEMBER m_red NOTIFY changed)
+    Q_PROPERTY(QColor yellow MEMBER m_yellow NOTIFY changed)
+    Q_PROPERTY(QColor blue MEMBER m_blue NOTIFY changed)
     // Whether the portal's lamps are chasing: while the view is shown in a
     // window that isn't minimized.
     Q_PROPERTY(bool chasing READ chasing NOTIFY chasingChanged)
@@ -57,7 +61,6 @@ protected:
     void itemChange(ItemChange change, const ItemChangeData &value) override;
 
 private:
-    QColor color(const char *name, const QColor &fallback) const;
     void paintFront(QPainter *p);
     void paintPlan(QPainter *p);
     // In meters, centered on the center line with the floor at y = 0 and y
@@ -77,7 +80,9 @@ private:
     QColor m_accent = QColor("#FFD60A");
     QColor m_foreground = QColor("#e6e6e6");
     QColor m_background = QColor("#1e1e1e");
-    QVariantMap m_colors;
+    QColor m_red = QColor("#8a1c2b");
+    QColor m_yellow = QColor("#a0804a");
+    QColor m_blue = QColor("#3a5fcd");
 
     // What is drawn once, and for what size.
     bool m_stale = true;

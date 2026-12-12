@@ -168,11 +168,6 @@ void DoorView::setPlan(bool plan) {
     emit changed();
 }
 
-QColor DoorView::color(const char *name, const QColor &fallback) const {
-    const QColor c(m_colors.value(QString::fromLatin1(name)).toString());
-    return c.isValid() ? c : fallback;
-}
-
 void DoorView::paint(QPainter *painter) {
     if (!m_backend || width() <= 0 || height() <= 0)
         return;
@@ -298,7 +293,7 @@ void DoorView::paintBackdrop(QPainter *p) const {
 void DoorView::paintSurround(QPainter *p) {
     // The legs that hide the stack in the wings, and the border over the
     // track: velour, hung in pleats, lit a little from the front.
-    const QColor masking = mix(mix(m_background, color("red", QColor("#8a1c2b")), 0.28), QColor(Qt::black), 0.25);
+    const QColor masking = mix(mix(m_background, m_red, 0.28), QColor(Qt::black), 0.25);
     auto drape = [&](const QRectF &r) {
         QLinearGradient pleats(r.left(), 0, r.left() + 0.35, 0);
         pleats.setSpread(QGradient::RepeatSpread);
@@ -375,7 +370,7 @@ void DoorView::paintSurround(QPainter *p) {
 
     // The stage floor.
     QLinearGradient floor(0, 0, 0, -Apron);
-    floor.setColorAt(0, mix(color("yellow", QColor("#a0804a")), m_background, 0.55));
+    floor.setColorAt(0, mix(m_yellow, m_background, 0.55));
     floor.setColorAt(1, mix(m_background, QColor(Qt::black), 0.3));
     p->fillRect(QRectF(-Reach - 1, -Apron - 20, 2 * Reach + 2, Apron + 20), floor);
 }
@@ -684,7 +679,7 @@ void DoorView::paintPlan(QPainter *p) {
     // The panels on their tracks, the lead in the accent color.
     for (int i = 0; i < n; ++i) {
         const double y = tracksTop + i * row;
-        const QColor fill = mix(m_accent, color("blue", QColor("#3a5fcd")), n > 1 ? double(i) / (n - 1) : 0);
+        const QColor fill = mix(m_accent, m_blue, n > 1 ? double(i) / (n - 1) : 0);
         for (int h = 0; h < 2; ++h) {
             const double side = h == 0 ? -1 : 1;
             const double x = d.position(h, i);

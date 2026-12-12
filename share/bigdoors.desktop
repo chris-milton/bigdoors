@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Big Doors
-Comment=Telescoping stage doors, hauled open by hand
-Exec=bigdoors
-Icon=bigdoors
-Terminal=false
-Categories=Education;Science;
-StartupWMClass=bigdoors

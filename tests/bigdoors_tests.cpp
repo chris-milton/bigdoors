@@ -1,53 +1,27 @@
-#include <QDir>
-#include <QFile>
-#include <QJsonDocument>
-#include <QJsonObject>
+// Big Doors' tests: the doors' physics, the backend that runs them, the
+// prizes, the window's colors, and the window itself, driven from the
+// keyboard and mouse.
+
 #include <QPainter>
-#include <QQmlApplicationEngine>
-#include <QQmlContext>
-#include <QQuickItem>
-#include <QQuickStyle>
-#include <QQuickWindow>
-#include <QRegularExpression>
 #include <QSignalSpy>
-#include <QTemporaryDir>
-#include <QtQml>
 #include <QtTest>
 #include <cmath>
 
+#include "appearance.h"
 #include "backend.h"
 #include "doors.h"
-#include "doorview.h"
+#include "harness.h"
 #include "prizes.h"
-#include "theme.h"
-
-namespace {
-
-// The window's item with this objectName. What a Repeater, ListView or Loader
-// makes isn't a QObject child of the window, so findChild never finds it; walk
-// the items instead. Popups aren't items: find those with findChild.
-QQuickItem *item(QQuickItem *from, const QString &name) {
-    for (auto *child : from->childItems()) {
-        if (child->objectName() == name)
-            return child;
-        if (auto *found = item(child, name))
-            return found;
-    }
-    return nullptr;
-}
-
-} // namespace
 
 class BigDoorsTests : public QObject {
     Q_OBJECT
 
 private slots:
     void initTestCase() {
-        QCoreApplication::setOrganizationName("bigdoors tests");
+        // Keeps the window's saved size and place apart from the app's own.
+        QCoreApplication::setOrganizationName(APP_DISPLAY_NAME " tests");
         QQuickStyle::setStyle("FluentWinUI3");
-        qmlRegisterType<DoorView>("BigDoors", 1, 0, "DoorView");
     }
-
     // Shut, each half's panels cover it from the center to the jamb, each
     // overlapping the next by the same hand's width, whatever their count.
     void panelsCoverTheOpeningShut() {
@@ -329,62 +303,48 @@ private slots:
         }
     }
 
-    void themeFollowsWindowsPalette() {
-        // Fluent's Mica base and card layers, with the accent as given.
-        const auto dark = Theme::palette(false, QColor("#99ebff"));
-        QVERIFY(!dark.light);
-        QCOMPARE(dark.colors.value("background"), QColor("#202020"));
-        QCOMPARE(dark.colors.value("accent"), QColor("#99ebff"));
-        const auto light = Theme::palette(true, QColor("#005fb8"));
-        QVERIFY(light.light);
-        QCOMPARE(light.colors.value("background"), QColor("#f3f3f3"));
-        // Every color the windows ask for is there, on both.
-        for (const char *key : {"accent", "background", "foreground", "selection", "muted", "red", "green",
-                                "yellow", "orange", "blue", "magenta", "cyan", "lighter_background"}) {
-            QVERIFY2(dark.colors.contains(key), key);
-            QVERIFY2(light.colors.contains(key), key);
+    // Windows' color roles, dark and light, around whatever accent is set;
+    // text on the accent is black or white, whichever reads.
+    void appearanceHasTheFluentRoles() {
+        const Appearance::Colors dark = Appearance::colorsFor(true, QColor("#99ebff"));
+        QCOMPARE(dark.window, QColor("#202020"));
+        QCOMPARE(dark.text, QColor("#ffffff"));
+        QCOMPARE(dark.accent, QColor("#99ebff"));
+        QCOMPARE(dark.onAccent, QColor(Qt::black));
+        const Appearance::Colors light = Appearance::colorsFor(false, QColor("#003e92"));
+        QCOMPARE(light.window, QColor("#f3f3f3"));
+        QCOMPARE(light.text, QColor("#1b1b1b"));
+        QCOMPARE(light.onAccent, QColor(Qt::white));
+        // A card stands out lighter than the window and a well sinks darker,
+        // in either mode.
+        for (const Appearance::Colors &c : {dark, light}) {
+            QVERIFY(c.card.lightness() > c.window.lightness());
+            QVERIFY(c.sunken.lightness() < c.window.lightness());
         }
     }
 
-    void themeReadsOnTheAccent() {
-        // Text on the accent is black or white, whichever reads.
-        QCOMPARE(Theme(false, QColor("#99ebff")).accentForeground(), QColor("black"));
-        QCOMPARE(Theme(true, QColor("#003e92")).accentForeground(), QColor("white"));
-        const Theme fixed(true, QColor("#003e92"));
-        QVERIFY(fixed.light());
-        QCOMPARE(fixed.background(), QColor("#f3f3f3"));
+    // Unless the app asks for a mode itself, it draws as Windows is set.
+    void appearanceFollowsWindows() {
+        Appearance appearance;
+        QCOMPARE(appearance.dark(), Appearance::systemDark());
+        QCOMPARE(appearance.accent(), Appearance::systemAccent(appearance.dark()));
+        QCOMPARE(appearance.window(), Appearance::colorsFor(appearance.dark(), appearance.accent()).window);
     }
-    void windowLoadsAndAnswersTheKeyboard() {
-        QTemporaryDir dir;
-        // A fixed theme, so the test never depends on the system's.
-        Theme theme(false, QColor("#60cdff"));
+
+    void windowRunsFromTheKeyboard() {
         Backend backend;
-
-        QQmlApplicationEngine engine;
-        QStringList warnings;
-        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
-            for (const auto &error : errors)
-                warnings << error.toString();
-        });
-        engine.rootContext()->setContextProperty("theme", &theme);
-        engine.rootContext()->setContextProperty("backend", &backend);
-        engine.load(QUrl("qrc:/bigdoors/Main.qml"));
-        QVERIFY(!engine.rootObjects().isEmpty());
-        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-        QVERIFY(window);
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        window->requestActivate();
-        QVERIFY(QTest::qWaitForWindowActive(window));
-
-        auto *status = item(window->contentItem(), "status");
+        AppWindow shown(&backend);
+        QVERIFY2(shown.show(), qPrintable(shown.warnings()));
+        QQuickWindow *window = shown.window();
+        auto *status = shown.item("status");
         QVERIFY(status);
         QCOMPARE(status->property("text").toString(), QString("Shut"));
 
         // The portal's lamps chase with the doors standing shut: the stage
         // keeps changing though nothing moves, and stops once the window is
         // put away.
-        auto *front = item(window->contentItem(), "front");
-        auto *plan = item(window->contentItem(), "plan");
+        auto *front = shown.item("front");
+        auto *plan = shown.item("plan");
         QVERIFY(front && plan);
         QVERIFY(front->property("chasing").toBool());
         QVERIFY(!plan->property("chasing").toBool());
@@ -401,7 +361,7 @@ private slots:
 
         // P steps through what stands behind the doors, Shift+P steps back,
         // and the menu shows each by name.
-        auto *menu = item(window->contentItem(), "prizeMenu");
+        auto *menu = shown.item("prizeMenu");
         QVERIFY(menu);
         const QStringList prizes = backend.prizes();
         QCOMPARE(menu->property("displayText").toString(), QString("A mystery prize"));
@@ -435,7 +395,7 @@ private slots:
         QTest::mouseClick(window, Qt::LeftButton, {}, choice->mapToScene(QPointF(choice->width() / 2, choice->height() / 2)).toPoint());
         QTRY_VERIFY(!popup->property("visible").toBool());
         QCOMPARE(backend.prize(), prizes[2]);
-        QTRY_VERIFY(item(window->contentItem(), "keys")->hasActiveFocus());
+        QTRY_VERIFY(shown.item("keys")->hasActiveFocus());
         backend.setPrize(prizes[0]);
 
         // The arrow keys are held on the rope, and let go.
@@ -467,13 +427,13 @@ private slots:
         QVERIFY(backend.slowMotion());
 
         auto *help = window->findChild<QObject *>("help");
-        QTest::keyClick(window, '?');
+        QTest::keyClick(window, Qt::Key_F1);
         QTRY_VERIFY(help->property("opened").toBool());
         // A popup animates out: `opened` drops at once, `visible` after.
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
 
-        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+        QVERIFY2(shown.clean(), qPrintable(shown.warnings()));
     }
 };
 

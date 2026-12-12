@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.FluentWinUI3
 import QtQuick.Layouts
-import BigDoors
 
 ApplicationWindow {
     id: win
@@ -12,8 +11,8 @@ ApplicationWindow {
     minimumHeight: 600
     visible: true
     title: "Big Doors"
-    color: theme.background
-    palette.accent: theme.accent
+    color: Appearance.window
+    palette.accent: Appearance.accent
 
     menuBar: MenuBar {
         Menu {
@@ -45,7 +44,7 @@ ApplicationWindow {
         onClosed: keys.forceActiveFocus()
     }
 
-    readonly property color muted: theme.colors.muted || Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.6)
+    readonly property color muted: Appearance.textSecondary
 
     // The arrow keys are the stagehand's hands on the rope: held, they haul;
     // let go, the rope runs free. Both held pull against each other.
@@ -124,10 +123,12 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     source: backend
-                    accent: theme.accent
-                    foreground: theme.foreground
-                    background: theme.background
-                    colors: theme.colors
+                    accent: Appearance.accent
+                    foreground: Appearance.text
+                    background: Appearance.window
+                    red: Appearance.red
+                    yellow: Appearance.yellow
+                    blue: Appearance.blue
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -135,7 +136,7 @@ ApplicationWindow {
                         anchors.topMargin: 10
                         visible: backend.paused || backend.slowMotion
                         text: backend.paused ? "Paused" : "Slow motion"
-                        color: theme.accent
+                        color: Appearance.accent
                         font.bold: true
                     }
                 }
@@ -143,7 +144,7 @@ ApplicationWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: theme.colors.selection || win.muted
+                    color: Appearance.stroke
                 }
 
                 Label {
@@ -162,10 +163,12 @@ ApplicationWindow {
                     Layout.preferredHeight: 60 + 22 * backend.panels
                     plan: true
                     source: backend
-                    accent: theme.accent
-                    foreground: theme.foreground
-                    background: theme.background
-                    colors: theme.colors
+                    accent: Appearance.accent
+                    foreground: Appearance.text
+                    background: Appearance.window
+                    red: Appearance.red
+                    yellow: Appearance.yellow
+                    blue: Appearance.blue
                 }
 
                 Label {
@@ -181,7 +184,7 @@ ApplicationWindow {
             Rectangle {
                 Layout.preferredWidth: 1
                 Layout.fillHeight: true
-                color: theme.colors.selection || win.muted
+                color: Appearance.stroke
             }
 
             // The readings and the settings.
@@ -211,7 +214,7 @@ ApplicationWindow {
                             : "Standing part open"
                         font.pixelSize: 24
                         font.bold: true
-                        color: backend.haul !== 0 ? theme.accent : theme.foreground
+                        color: backend.haul !== 0 ? Appearance.accent : Appearance.text
                         elide: Text.ElideRight
                     }
 
@@ -220,13 +223,13 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 8
                         Layout.bottomMargin: 8
-                        radius: Math.min(4, theme.radius)
-                        color: theme.colors.selection || win.muted
+                        radius: Math.min(4, Appearance.cornerRadius)
+                        color: Appearance.stroke
                         Rectangle {
                             width: parent.width * Math.min(1, backend.openFraction)
                             height: parent.height
                             radius: parent.radius
-                            color: theme.accent
+                            color: Appearance.accent
                         }
                     }
 
@@ -247,7 +250,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             text: "Behind the doors"
                             font.bold: true
-                            color: theme.accent
+                            color: Appearance.accent
                             elide: Text.ElideRight
                         }
                         Label {
@@ -273,9 +276,9 @@ ApplicationWindow {
                         // background leans on a shadow effect that not every
                         // graphics stack draws.
                         popup.background: Rectangle {
-                            color: theme.background
-                            border.color: theme.colors.selection || win.muted
-                            radius: Math.min(4, theme.radius)
+                            color: Appearance.window
+                            border.color: Appearance.stroke
+                            radius: Math.min(4, Appearance.cornerRadius)
                         }
                         delegate: MenuItem {
                             required property string modelData
@@ -294,7 +297,7 @@ ApplicationWindow {
                         Layout.topMargin: 16
                         text: "The doors"
                         font.bold: true
-                        color: theme.accent
+                        color: Appearance.accent
                     }
 
                     SettingSlider {
@@ -458,7 +461,7 @@ ApplicationWindow {
                     Label {
                         Layout.preferredWidth: 64
                         text: modelData.keys
-                        color: theme.accent
+                        color: Appearance.accent
                         font.bold: true
                     }
                     Label { text: modelData.action }

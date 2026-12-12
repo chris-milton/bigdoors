@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
+#include <QtQmlIntegration/qqmlintegration.h>
 #include <vector>
 
 #include "doors.h"
@@ -13,6 +14,9 @@
 // haul (the arrow keys) is the only way to put work into them.
 class Backend : public QObject {
     Q_OBJECT
+    // Known to QML as the type of DoorView.source; the window gets the one
+    // instance from main().
+    QML_ANONYMOUS
     Q_PROPERTY(int panels READ panels NOTIFY settingsChanged)
     Q_PROPERTY(double weight READ weight NOTIFY settingsChanged)
     Q_PROPERTY(double friction READ friction NOTIFY settingsChanged)

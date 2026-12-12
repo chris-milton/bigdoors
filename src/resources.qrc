@@ -1,5 +1,0 @@
-<RCC>
-    <qresource prefix="/">
-        <file alias="bigdoors.svg">../share/bigdoors.svg</file>
-    </qresource>
-</RCC>
