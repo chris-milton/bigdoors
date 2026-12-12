@@ -1,9 +1,7 @@
 #pragma once
 
-#include <QElapsedTimer>
 #include <QObject>
 #include <QStringList>
-#include <QTimer>
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <vector>
 
@@ -42,6 +40,8 @@ class Backend : public QObject {
     Q_PROPERTY(double energy READ energy NOTIFY stepped)
     Q_PROPERTY(int strikes READ strikes NOTIFY stepped)
     Q_PROPERTY(int moving READ moving NOTIFY stepped)
+    // Whether the doors want frames: while anything moves, is hauled, or a
+    // strike's flash is still fading.
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
 
 public:
@@ -94,7 +94,7 @@ public:
     int strikes() const { return m_strikeCount; }
     // How many panels are moving.
     int moving() const;
-    bool running() const { return m_timer.isActive(); }
+    bool running() const { return m_running; }
 
     // A stop that struck lately, for the view to flash.
     struct Flash {
@@ -103,8 +103,11 @@ public:
     };
     const std::vector<Flash> &flashes() const { return m_flashes; }
 
-    // Runs the doors on by this much simulated time, as the timer does
-    // (the tests).
+    // One frame of the display's, this many seconds after the last: the
+    // window calls it once per frame it shows while running, so the doors
+    // move in step with the screen's refresh.
+    Q_INVOKABLE void frame(double seconds);
+    // Runs the doors on by this much simulated time, whether running or not.
     void advance(double seconds);
 
 signals:
@@ -119,12 +122,10 @@ signals:
 private:
     void configure(Doors::Settings settings);
     void tune(Doors::Settings settings);
-    void tick();
     void wake();
 
     Doors m_doors;
-    QTimer m_timer;
-    QElapsedTimer m_clock;
+    bool m_running = false;
     bool m_paused = false;
     bool m_slow = false;
     int m_strikeCount = 0;

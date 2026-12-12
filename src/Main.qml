@@ -37,6 +37,14 @@ ApplicationWindow {
     // Opens where it was last closed, at the same size, maximized if it was.
     WindowState { window: win }
 
+    // The doors step once for every frame the screen shows, timed by its
+    // refresh rather than a clock of their own, so each frame moves them by
+    // the same amount at 60 Hz, 70 Hz or 144 Hz alike.
+    FrameAnimation {
+        running: backend.running
+        onTriggered: backend.frame(frameTime)
+    }
+
     AboutDialog {
         id: about
         appName: win.title

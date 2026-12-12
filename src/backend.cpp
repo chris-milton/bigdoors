@@ -14,12 +14,7 @@ constexpr double SlowRate = 0.2;
 
 } // namespace
 
-Backend::Backend(QObject *parent) : QObject(parent) {
-    // About sixty frames a second, only while something moves.
-    m_timer.setInterval(16);
-    m_timer.setTimerType(Qt::PreciseTimer);
-    connect(&m_timer, &QTimer::timeout, this, &Backend::tick);
-}
+Backend::Backend(QObject *parent) : QObject(parent) {}
 
 void Backend::configure(Doors::Settings settings) {
     m_doors.configure(settings);
@@ -102,7 +97,7 @@ void Backend::setPaused(bool paused) {
     m_paused = paused;
     emit pausedChanged();
     if (m_paused) {
-        m_timer.stop();
+        m_running = false;
         emit runningChanged();
     } else {
         wake();
@@ -126,24 +121,26 @@ int Backend::moving() const {
 }
 
 void Backend::wake() {
-    if (m_paused || m_timer.isActive())
+    if (m_paused || m_running)
         return;
-    m_clock.restart();
     m_quiet = 0;
-    m_timer.start();
+    m_running = true;
     emit runningChanged();
 }
 
-void Backend::tick() {
-    // Real time since the last frame, less if the window stalled.
-    const double elapsed = std::min(0.05, m_clock.restart() / 1000.0);
+void Backend::frame(double seconds) {
+    if (!m_running)
+        return;
+    // A stalled window (dragged, or busy) resumes where it was rather than
+    // jumping the doors on by the whole gap.
+    const double elapsed = std::clamp(seconds, 0.0, 0.05);
     advance(elapsed * (m_slow ? SlowRate : 1.0));
     // Once all is still and the last flash has faded, there is nothing to
     // run until the next haul.
     if (m_doors.atRest() && m_flashes.empty()) {
         m_quiet += elapsed;
         if (m_quiet > 0.2) {
-            m_timer.stop();
+            m_running = false;
             emit runningChanged();
         }
     } else {

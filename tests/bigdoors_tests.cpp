@@ -217,15 +217,28 @@ private slots:
         QVERIFY(rebound(2.0) > rebound(0.0) + 0.05);
     }
 
-    // The backend runs the doors only while something moves.
+    // The backend wants frames only while something moves, and a frame
+    // that comes after a stall moves the doors on by no more than a moment.
     void backendRunsOnlyWhileTheDoorsMove() {
         Backend backend;
         QVERIFY(!backend.running());
+        backend.frame(1.0);
+        QCOMPARE(backend.openFraction(), 0.0);
         backend.setHaul(1);
         QVERIFY(backend.running());
-        QTRY_VERIFY_WITH_TIMEOUT(backend.openFraction() > 0.05, 3000);
+        backend.frame(1.0);
+        const double afterStall = backend.openFraction();
+        Backend steady;
+        steady.setHaul(1);
+        steady.frame(0.05);
+        QCOMPARE(afterStall, steady.openFraction());
+        for (int i = 0; i < 300 && backend.openFraction() <= 0.05; ++i)
+            backend.frame(1.0 / 60);
+        QVERIFY(backend.openFraction() > 0.05);
         backend.setHaul(0);
-        QTRY_VERIFY_WITH_TIMEOUT(!backend.running(), 15000);
+        for (int i = 0; i < 60 * 15 && backend.running(); ++i)
+            backend.frame(1.0 / 60);
+        QVERIFY(!backend.running());
         QVERIFY(backend.doors().atRest());
         QVERIFY(backend.openFraction() > 0.05);
         backend.reset();
@@ -398,10 +411,12 @@ private slots:
         QTRY_VERIFY(shown.item("keys")->hasActiveFocus());
         backend.setPrize(prizes[0]);
 
-        // The arrow keys are held on the rope, and let go.
+        // The arrow keys are held on the rope, and let go; the window's
+        // frames move the doors.
         QTest::keyPress(window, Qt::Key_Right);
         QCOMPARE(backend.haul(), 1);
         QCOMPARE(status->property("text").toString(), QString("Hauling open"));
+        QTRY_VERIFY_WITH_TIMEOUT(backend.openFraction() > 0, 2000);
         QTest::keyRelease(window, Qt::Key_Right);
         QCOMPARE(backend.haul(), 0);
         QTest::keyPress(window, Qt::Key_Left);
