@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
+import QtQuick.Controls.FluentWinUI3
 import QtQuick.Layouts
 import BigDoors
 
@@ -13,13 +13,38 @@ ApplicationWindow {
     visible: true
     title: "Big Doors"
     color: theme.background
+    palette.accent: theme.accent
 
-    Material.theme: theme.light ? Material.Light : Material.Dark
-    Material.accent: theme.accent
-    Material.background: theme.background
-    Material.foreground: theme.foreground
+    menuBar: MenuBar {
+        Menu {
+            title: "&File"
+            Action { text: "E&xit"; onTriggered: win.close() }
+        }
+        Menu {
+            title: "&Doors"
+            Action { text: "&Pause"; shortcut: "Space"; checkable: true; checked: backend.paused; onTriggered: backend.paused = checked }
+            Action { text: "S&low Motion"; shortcut: "T"; checkable: true; checked: backend.slowMotion; onTriggered: backend.slowMotion = checked }
+            MenuSeparator {}
+            Action { text: "&Shut the Doors"; shortcut: "R"; onTriggered: backend.reset() }
+        }
+        Menu {
+            title: "&Help"
+            Action { text: "&Keyboard Shortcuts"; shortcut: "F1"; onTriggered: help.opened ? help.close() : help.open() }
+            MenuSeparator {}
+            Action { text: "&About Big Doors"; onTriggered: about.open() }
+        }
+    }
 
-    readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    // Opens where it was last closed, at the same size, maximized if it was.
+    WindowState { window: win }
+
+    AboutDialog {
+        id: about
+        appName: win.title
+        description: "A physics simulation of telescoping stage doors that part at the center, hauled open and shut by hand on a rope."
+        onClosed: keys.forceActiveFocus()
+    }
+
     readonly property color muted: theme.colors.muted || Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.6)
 
     // The arrow keys are the stagehand's hands on the rope: held, they haul;
@@ -29,16 +54,15 @@ ApplicationWindow {
     function updateHaul() { backend.haul = (rightHeld ? 1 : 0) - (leftHeld ? 1 : 0) }
     onActiveChanged: if (!active) { rightHeld = false; leftHeld = false; updateHaul() }
 
-    // What can stand behind the doors, by the backend's keys. A binding
-    // that calls qsTr, so the names follow a change of language.
+    // What can stand behind the doors, by the backend's keys.
     readonly property var prizeNames: ({
-        mystery: qsTr("A mystery prize"),
-        host: qsTr("The host"),
-        car: qsTr("A new car"),
-        dinette: qsTr("A dinette set"),
-        lounge: qsTr("A living room suite"),
-        trip: qsTr("A trip to the tropics"),
-        empty: qsTr("Nothing at all")
+        mystery: "A mystery prize",
+        host: "The host",
+        car: "A new car",
+        dinette: "A dinette set",
+        lounge: "A living room suite",
+        trip: "A trip to the tropics",
+        empty: "Nothing at all"
     })
 
     // The simulation works in SI; the window shows Imperial units.
@@ -49,16 +73,10 @@ ApplicationWindow {
     readonly property real footPounds: 0.737562  // per joule
 
     function number(value, decimals) {
-        // Reading translator.language re-renders numbers when the language
-        // changes.
-        return translator.language !== null ? Number(value).toLocaleString(Qt.locale(), 'f', decimals) : ""
+        return Number(value).toLocaleString(Qt.locale(), 'f', decimals)
     }
 
     Shortcut { sequence: "?"; onActivated: help.opened ? help.close() : help.open() }
-    Shortcut { sequence: "Q"; onActivated: Qt.quit() }
-    Shortcut { sequence: "Space"; onActivated: backend.paused = !backend.paused }
-    Shortcut { sequence: "T"; onActivated: backend.slowMotion = !backend.slowMotion }
-    Shortcut { sequence: "R"; onActivated: backend.reset() }
     Shortcut { sequence: "Up"; onActivated: backend.setPanels(backend.panels + 1) }
     Shortcut { sequence: "Down"; onActivated: backend.setPanels(backend.panels - 1) }
     Shortcut { sequence: "W"; onActivated: backend.setWeight(backend.weight + 0.1) }
@@ -72,15 +90,11 @@ ApplicationWindow {
     Shortcut { sequence: "B"; onActivated: backend.setBounce(backend.bounce + 0.25) }
     Shortcut { sequence: "Shift+B"; onActivated: backend.setBounce(backend.bounce - 0.25) }
 
-    // Right-to-left languages mirror the panel layout; the stage itself
-    // stays as the audience sees it.
     Item {
         id: keys
         objectName: "keys"
         anchors.fill: parent
         focus: true
-        LayoutMirroring.enabled: win.rightToLeft
-        LayoutMirroring.childrenInherit: true
 
         Keys.onPressed: (event) => {
             if (event.isAutoRepeat)
@@ -109,7 +123,6 @@ ApplicationWindow {
                     objectName: "front"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    LayoutMirroring.enabled: false
                     source: backend
                     accent: theme.accent
                     foreground: theme.foreground
@@ -121,7 +134,7 @@ ApplicationWindow {
                         anchors.top: parent.top
                         anchors.topMargin: 10
                         visible: backend.paused || backend.slowMotion
-                        text: backend.paused ? qsTr("Paused") : qsTr("Slow motion")
+                        text: backend.paused ? "Paused" : "Slow motion"
                         color: theme.accent
                         font.bold: true
                     }
@@ -137,7 +150,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.topMargin: 8
                     Layout.leftMargin: 16
-                    text: qsTr("From above: the rope loop, a track for each panel, the proscenium wall")
+                    text: "From above: the rope loop, a track for each panel, the proscenium wall"
                     color: win.muted
                     font.pixelSize: 12
                     elide: Text.ElideRight
@@ -147,7 +160,6 @@ ApplicationWindow {
                     objectName: "plan"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 60 + 22 * backend.panels
-                    LayoutMirroring.enabled: false
                     plan: true
                     source: backend
                     accent: theme.accent
@@ -160,7 +172,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.margins: 10
                     horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("Hold → to haul the doors open, ← to haul them shut. Let go and they coast.")
+                    text: "Hold → to haul the doors open, ← to haul them shut. Let go and they coast."
                     color: win.muted
                     elide: Text.ElideRight
                 }
@@ -190,13 +202,13 @@ ApplicationWindow {
                     Label {
                         objectName: "status"
                         Layout.fillWidth: true
-                        text: backend.paused ? qsTr("Paused")
-                            : backend.haul > 0 ? qsTr("Hauling open")
-                            : backend.haul < 0 ? qsTr("Hauling shut")
-                            : backend.moving > 0 ? qsTr("Coasting")
-                            : backend.openFraction > 0.995 ? qsTr("Open")
-                            : backend.openFraction < 0.005 ? qsTr("Shut")
-                            : qsTr("Standing part open")
+                        text: backend.paused ? "Paused"
+                            : backend.haul > 0 ? "Hauling open"
+                            : backend.haul < 0 ? "Hauling shut"
+                            : backend.moving > 0 ? "Coasting"
+                            : backend.openFraction > 0.995 ? "Open"
+                            : backend.openFraction < 0.005 ? "Shut"
+                            : "Standing part open"
                         font.pixelSize: 24
                         font.bold: true
                         color: backend.haul !== 0 ? theme.accent : theme.foreground
@@ -218,22 +230,22 @@ ApplicationWindow {
                         }
                     }
 
-                    Reading { label: qsTr("Open"); value: qsTr("%1 %").arg(win.number(100 * backend.openFraction, 0)) }
-                    Reading { label: qsTr("Clear width"); value: qsTr("%1 ft").arg(win.number(backend.clearWidth * win.feet, 1)) }
-                    Reading { label: qsTr("Lead panel speed"); value: qsTr("%1 ft/s").arg(win.number(Math.abs(backend.leadSpeed) * win.feet, 1)) }
-                    Reading { label: qsTr("Rope speed"); value: qsTr("%1 ft/s").arg(win.number(Math.abs(backend.ropeSpeed) * win.feet, 1)) }
-                    Reading { label: qsTr("Stagehand's pull"); value: qsTr("%1 lbf").arg(win.number(Math.abs(backend.pull) * win.poundsForce, 0)) }
-                    Reading { label: qsTr("Rope tension at the clamps"); value: qsTr("%1 lbf").arg(win.number(Math.abs(backend.tension) * win.poundsForce, 0)) }
-                    Reading { label: qsTr("Energy in motion"); value: qsTr("%1 ft·lbf").arg(win.number(backend.energy * win.footPounds, 0)) }
-                    Reading { label: qsTr("Panels moving"); value: win.number(backend.moving, 0) }
-                    Reading { objectName: "strikes"; label: qsTr("Strikes"); value: win.number(backend.strikes, 0) }
+                    Reading { label: "Open"; value: "%1 %".arg(win.number(100 * backend.openFraction, 0)) }
+                    Reading { label: "Clear width"; value: "%1 ft".arg(win.number(backend.clearWidth * win.feet, 1)) }
+                    Reading { label: "Lead panel speed"; value: "%1 ft/s".arg(win.number(Math.abs(backend.leadSpeed) * win.feet, 1)) }
+                    Reading { label: "Rope speed"; value: "%1 ft/s".arg(win.number(Math.abs(backend.ropeSpeed) * win.feet, 1)) }
+                    Reading { label: "Stagehand's pull"; value: "%1 lbf".arg(win.number(Math.abs(backend.pull) * win.poundsForce, 0)) }
+                    Reading { label: "Rope tension at the clamps"; value: "%1 lbf".arg(win.number(Math.abs(backend.tension) * win.poundsForce, 0)) }
+                    Reading { label: "Energy in motion"; value: "%1 ft·lbf".arg(win.number(backend.energy * win.footPounds, 0)) }
+                    Reading { label: "Panels moving"; value: win.number(backend.moving, 0) }
+                    Reading { objectName: "strikes"; label: "Strikes"; value: win.number(backend.strikes, 0) }
 
                     RowLayout {
                         Layout.topMargin: 16
                         Layout.fillWidth: true
                         Label {
                             Layout.fillWidth: true
-                            text: qsTr("Behind the doors")
+                            text: "Behind the doors"
                             font.bold: true
                             color: theme.accent
                             elide: Text.ElideRight
@@ -253,7 +265,6 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         implicitHeight: 44
                         focusPolicy: Qt.NoFocus
-                        Material.roundedScale: theme.radius
                         model: backend.prizes
                         currentIndex: backend.prizes.indexOf(backend.prize)
                         displayText: win.prizeNames[backend.prize] || ""
@@ -281,51 +292,51 @@ ApplicationWindow {
 
                     Label {
                         Layout.topMargin: 16
-                        text: qsTr("The doors")
+                        text: "The doors"
                         font.bold: true
                         color: theme.accent
                     }
 
                     SettingSlider {
                         objectName: "panelsSlider"
-                        label: qsTr("Panels each side")
+                        label: "Panels each side"
                         value: backend.panels
                         from: backend.minPanels
                         to: backend.maxPanels
                         stepSize: 1
                         shown: win.number(backend.panels, 0)
-                        hint: qsTr("↑ ↓ (rehangs the doors shut)")
+                        hint: "↑ ↓ (rehangs the doors shut)"
                         onMoved: (v) => backend.setPanels(Math.round(v))
                     }
                     SettingSlider {
-                        label: qsTr("Panel weight")
+                        label: "Panel weight"
                         value: backend.weight
                         from: 0.3
                         to: 3
-                        shown: qsTr("%1 lb").arg(win.number(backend.panelMass * win.pounds, 0))
+                        shown: "%1 lb".arg(win.number(backend.panelMass * win.pounds, 0))
                         hint: "W, Shift+W"
                         onMoved: (v) => backend.setWeight(v)
                     }
                     SettingSlider {
-                        label: qsTr("Track friction")
+                        label: "Track friction"
                         value: backend.friction
                         from: 0.1
                         to: 5
-                        shown: qsTr("×%1").arg(win.number(backend.friction, 2))
+                        shown: "×%1".arg(win.number(backend.friction, 2))
                         hint: "F, Shift+F"
                         onMoved: (v) => backend.setFriction(v)
                     }
                     SettingSlider {
-                        label: qsTr("Stagehand's strength")
+                        label: "Stagehand's strength"
                         value: backend.strength
                         from: 0.2
                         to: 3
-                        shown: qsTr("%1 lbf").arg(win.number(220 * backend.strength * win.poundsForce, 0))
+                        shown: "%1 lbf".arg(win.number(220 * backend.strength * win.poundsForce, 0))
                         hint: "S, Shift+S"
                         onMoved: (v) => backend.setStrength(v)
                     }
                     SettingSlider {
-                        label: qsTr("Bumper bounce")
+                        label: "Bumper bounce"
                         value: backend.bounce
                         from: 0
                         to: 2.5
@@ -337,7 +348,7 @@ ApplicationWindow {
                     Label {
                         Layout.topMargin: 12
                         Layout.fillWidth: true
-                        text: qsTr("%1 × %2 ft panels each side, overlapping %3 in. Press ? for the keys.")
+                        text: "%1 × %2 ft panels each side, overlapping %3 in. Press F1 for the keys."
                             .arg(win.number(backend.panels, 0))
                             .arg(win.number(backend.panelWidth * win.feet, 1))
                             .arg(win.number(0.12 * win.inches, 1))
@@ -411,42 +422,34 @@ ApplicationWindow {
         }
     }
 
-    Popup {
+    Dialog {
         id: help
         objectName: "help"
+        title: "Keyboard Shortcuts"
         anchors.centerIn: Overlay.overlay
         modal: true
         focus: true
-        padding: 24
+        standardButtons: Dialog.Close
         onClosed: keys.forceActiveFocus()
-        background: Rectangle {
-            color: theme.background
-            border.color: theme.colors.selection || win.muted
-            radius: theme.radius
-        }
 
         ColumnLayout {
             spacing: 8
-            // A popup is not an Item and doesn't inherit the window's
-            // mirroring, so its content opts in.
-            LayoutMirroring.enabled: win.rightToLeft
-            LayoutMirroring.childrenInherit: true
 
             Repeater {
                 model: [
-                    { keys: "→", action: qsTr("Hold to haul the doors open") },
-                    { keys: "←", action: qsTr("Hold to haul the doors shut") },
-                    { keys: "↑ ↓", action: qsTr("More or fewer panels each side") },
-                    { keys: "W", action: qsTr("Heavier panels (Shift: lighter)") },
-                    { keys: "F", action: qsTr("More track friction (Shift: less)") },
-                    { keys: "S", action: qsTr("A stronger stagehand (Shift: weaker)") },
-                    { keys: "B", action: qsTr("Livelier bumpers (Shift: deader)") },
-                    { keys: "P", action: qsTr("Change what's behind the doors (Shift: back)") },
-                    { keys: "R", action: qsTr("Shut the doors at once") },
-                    { keys: "Space", action: qsTr("Pause or carry on") },
-                    { keys: "T", action: qsTr("Slow motion") },
-                    { keys: "?", action: qsTr("Show or hide the shortcuts") },
-                    { keys: "Q", action: qsTr("Quit") }
+                    { keys: "→", action: "Hold to haul the doors open" },
+                    { keys: "←", action: "Hold to haul the doors shut" },
+                    { keys: "↑ ↓", action: "More or fewer panels each side" },
+                    { keys: "W", action: "Heavier panels (Shift: lighter)" },
+                    { keys: "F", action: "More track friction (Shift: less)" },
+                    { keys: "S", action: "A stronger stagehand (Shift: weaker)" },
+                    { keys: "B", action: "Livelier bumpers (Shift: deader)" },
+                    { keys: "P", action: "Change what's behind the doors (Shift: back)" },
+                    { keys: "R", action: "Shut the doors at once" },
+                    { keys: "Space", action: "Pause or resume" },
+                    { keys: "T", action: "Slow motion" },
+                    { keys: "F1, ?", action: "Show or hide the shortcuts" },
+                    { keys: "Alt+F4", action: "Exit" }
                 ]
                 delegate: RowLayout {
                     required property var modelData

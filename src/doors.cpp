@@ -6,7 +6,7 @@
 namespace {
 
 constexpr double Gravity = 9.81;
-// A flat built of a timber frame and a hard skin, per square metre.
+// A flat built of a timber frame and a hard skin, per square meter.
 constexpr double PanelDensity = 11.0;
 // Nylon-wheeled carriers rolling in a steel track.
 constexpr double RollingFriction = 0.015;
@@ -54,7 +54,7 @@ void Doors::configure(const Settings &settings) {
     m_settings = settings;
     m_settings.panels = std::clamp(settings.panels, MinPanels, MaxPanels);
     const int n = m_settings.panels;
-    // The panels shut cover the half from centre to jamb, each overlapping
+    // The panels shut cover the half from center to jamb, each overlapping
     // the next: n widths less n - 1 overlaps.
     m_width = (HalfWidth + (n - 1) * Overlap) / n;
     m_mass = PanelDensity * std::max(0.1, m_settings.weight) * m_width * Height;
@@ -137,7 +137,7 @@ void Doors::step(double dt) {
         for (int i = 0; i < n; ++i)
             rub(m_v[h][i], rolling);
 
-    // The stops, for each half: the centre, each neighbour's bumper and
+    // The stops, for each half: the center, each neighbor's bumper and
     // pickup, the jamb and the end of the track.
     const double p = pitch();
     std::vector<Stop> stops;

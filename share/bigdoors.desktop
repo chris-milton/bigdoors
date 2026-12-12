@@ -2,7 +2,6 @@
 Type=Application
 Name=Big Doors
 Comment=Telescoping stage doors, hauled open by hand
-Comment[da]=Teleskopiske scenedøre, trukket op med håndkraft
 Exec=bigdoors
 Icon=bigdoors
 Terminal=false

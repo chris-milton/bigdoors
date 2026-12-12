@@ -11,7 +11,7 @@
 
 namespace {
 
-// Towards white (t > 0) or black (t < 0) by so much.
+// Toward white (t > 0) or black (t < 0) by so much.
 QColor shade(const QColor &c, double t) {
     const QColor to = t > 0 ? QColor(Qt::white) : QColor(Qt::black);
     const double k = std::abs(t);
@@ -343,7 +343,7 @@ void drawHost(QPainter *p) {
 
 void drawCar(QPainter *p, double cx, double g, const QColor &paint) {
     auto at = [&](double u, double v) { return QPointF(cx + u, g + v); };
-    const double wheelBase = 1.35, tyre = 0.33, arch = 0.42;
+    const double wheelBase = 1.35, tire = 0.33, arch = 0.42;
     p->setPen(Qt::NoPen);
     p->setBrush(alpha(QColor(Qt::black), 0.4));
     p->drawEllipse(at(0, 0.02), 2.35, 0.09);
@@ -352,12 +352,12 @@ void drawCar(QPainter *p, double cx, double g, const QColor &paint) {
     p->setBrush(QColor("#121014"));
     for (double w : {wheelBase, -wheelBase}) {
         QPainterPath well;
-        well.moveTo(at(w + arch, tyre - 0.05));
+        well.moveTo(at(w + arch, tire - 0.05));
         for (int k = 0; k <= 14; ++k) {
             const double a = M_PI * k / 14;
-            well.lineTo(at(w + arch * std::cos(a), tyre + arch * std::sin(a)));
+            well.lineTo(at(w + arch * std::cos(a), tire + arch * std::sin(a)));
         }
-        well.lineTo(at(w - arch, tyre - 0.05));
+        well.lineTo(at(w - arch, tire - 0.05));
         well.closeSubpath();
         p->drawPath(well);
     }
@@ -378,7 +378,7 @@ void drawCar(QPainter *p, double cx, double g, const QColor &paint) {
         body.lineTo(at(w + arch, 0.3));
         for (int k = 0; k <= 14; ++k) {
             const double a = M_PI * k / 14;
-            body.lineTo(at(w + arch * std::cos(a), tyre + arch * std::sin(a)));
+            body.lineTo(at(w + arch * std::cos(a), tire + arch * std::sin(a)));
         }
         body.lineTo(at(w - arch, 0.3));
     }
@@ -437,9 +437,9 @@ void drawCar(QPainter *p, double cx, double g, const QColor &paint) {
 
     // The wheels.
     for (double w : {wheelBase, -wheelBase}) {
-        const QPointF hub = at(w, tyre);
+        const QPointF hub = at(w, tire);
         p->setBrush(QColor("#141416"));
-        p->drawEllipse(hub, tyre, tyre);
+        p->drawEllipse(hub, tire, tire);
         QRadialGradient rim(hub + QPointF(-0.06, 0.06), 0.24);
         rim.setColorAt(0, QColor("#f3f4f7"));
         rim.setColorAt(1, QColor("#7d828c"));
@@ -623,8 +623,8 @@ void drawLounge(QPainter *p) {
     const double px = sx - 2.15;
     for (int k = 0; k < 9; ++k) {
         const double theta = (40 + 100.0 * k / 8) * M_PI / 180;
-        const QPointF centre = QPointF(px, 0.55) + QPointF(std::cos(theta), std::sin(theta)) * 0.3;
-        turned(p, centre, theta * 180 / M_PI - 90, [&] {
+        const QPointF center = QPointF(px, 0.55) + QPointF(std::cos(theta), std::sin(theta)) * 0.3;
+        turned(p, center, theta * 180 / M_PI - 90, [&] {
             p->setBrush(k % 2 ? QColor("#2f8a4a") : QColor("#3fa860"));
             p->drawEllipse(QPointF(0, 0), 0.07, 0.3);
         });

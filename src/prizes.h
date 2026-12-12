@@ -19,9 +19,9 @@ QStringList keys();
 // own sunset.
 bool spotlit(const QString &key);
 
-// Draws it on the stage behind the doors, in metres: centred on the centre
+// Draws it on the stage behind the doors, in meters: centered on the center
 // line, the floor at y = 0 and y upward, in an opening this wide each side
-// of the centre and this tall. An unknown key draws nothing.
+// of the center and this tall. An unknown key draws nothing.
 void paint(QPainter *p, const QString &key, double halfWidth, double height);
 
 } // namespace Prizes

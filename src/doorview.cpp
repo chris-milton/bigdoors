@@ -16,7 +16,7 @@ namespace {
 
 constexpr double H = Doors::HalfWidth;
 constexpr double Tall = Doors::Height;
-// What the elevation shows each side of the centre line: the opening and
+// What the elevation shows each side of the center line: the opening and
 // the wing the stack stands in, with the pulley beyond.
 constexpr double Reach = H + 1.55;
 // The header above the opening, hiding the track, and the stage apron.
@@ -37,7 +37,7 @@ QColor alpha(QColor c, double a) {
     return c;
 }
 
-// The set is painted, not themed: a stage set keeps its colours whatever the
+// The set is painted, not themed: a stage set keeps its colors whatever the
 // desktop's.
 namespace Set {
 const QColor Ground("#24104a");
@@ -57,12 +57,12 @@ constexpr double Border = 0.95;
 constexpr double Corner = 0.45;
 
 // A star of so many points, upright.
-QPainterPath star(QPointF centre, double outer, double inner, int points, double turn = 0) {
+QPainterPath star(QPointF center, double outer, double inner, int points, double turn = 0) {
     QPainterPath path;
     for (int k = 0; k < 2 * points; ++k) {
         const double r = k % 2 ? inner : outer;
         const double a = M_PI / 2 + turn + M_PI * k / points;
-        const QPointF at = centre + QPointF(r * std::cos(a), r * std::sin(a));
+        const QPointF at = center + QPointF(r * std::cos(a), r * std::sin(a));
         if (k == 0)
             path.moveTo(at);
         else
@@ -94,7 +94,7 @@ DoorView::DoorView(QQuickItem *parent) : QQuickPaintedItem(parent) {
     setAntialiasing(false);
     // From the house the stage fills the item, so Qt needn't blend it.
     setOpaquePainting(true);
-    // New colours make the cached layers stale.
+    // New colors make the cached layers stale.
     connect(this, &DoorView::changed, this, [this] {
         m_stale = true;
         update();
@@ -188,9 +188,9 @@ void DoorView::paintArt(QPainter *p) const {
     // violet round a gold star on a teal medallion, confetti stars thrown
     // across it, and a gold pinstripe round the edge. It spans both halves
     // shut, so it breaks apart as the panels telescope.
-    const QPointF centre(0, 2.1);
+    const QPointF center(0, 2.1);
     {
-        QRadialGradient ground(centre, 4.5);
+        QRadialGradient ground(center, 4.5);
         ground.setColorAt(0, mix(Set::Ground, Set::RayB, 0.5));
         ground.setColorAt(1, Set::Ground);
         p->fillRect(QRectF(-H, 0, 2 * H, Tall), ground);
@@ -199,15 +199,15 @@ void DoorView::paintArt(QPainter *p) const {
     for (int k = 0; k < rays; ++k) {
         const double a0 = 2 * M_PI * k / rays, a1 = 2 * M_PI * (k + 0.5) / rays;
         QPainterPath ray;
-        ray.moveTo(centre);
-        ray.lineTo(centre + QPointF(9 * std::cos(a0), 9 * std::sin(a0)));
-        ray.lineTo(centre + QPointF(9 * std::cos(a1), 9 * std::sin(a1)));
+        ray.moveTo(center);
+        ray.lineTo(center + QPointF(9 * std::cos(a0), 9 * std::sin(a0)));
+        ray.lineTo(center + QPointF(9 * std::cos(a1), 9 * std::sin(a1)));
         ray.closeSubpath();
         p->fillPath(ray, alpha(k % 2 ? Set::RayA : Set::RayB, 0.85));
     }
     // The rays fade toward the edges.
     {
-        QRadialGradient fade(centre, 4.2);
+        QRadialGradient fade(center, 4.2);
         fade.setColorAt(0.25, alpha(Set::Ground, 0));
         fade.setColorAt(1, alpha(Set::Ground, 0.7));
         p->fillRect(QRectF(-H, 0, 2 * H, Tall), fade);
@@ -230,7 +230,7 @@ void DoorView::paintArt(QPainter *p) const {
             const int points = next() < 0.5 ? 5 : 6;
             const double turn = next() * M_PI;
             const QColor c = confetti[int(next() * 7) % 7];
-            if (std::hypot(at.x() - centre.x(), at.y() - centre.y()) < 1.35)
+            if (std::hypot(at.x() - center.x(), at.y() - center.y()) < 1.35)
                 continue;
             p->setBrush(c);
             p->drawPath(star(at, size, size * 0.45, points, turn));
@@ -240,16 +240,16 @@ void DoorView::paintArt(QPainter *p) const {
     // The medallion: a teal disc ringed in white and gold, a gold star on it.
     p->setPen(QPen(Set::Gold, 0.09));
     p->setBrush(Set::Teal);
-    p->drawEllipse(centre, 1.12, 1.12);
+    p->drawEllipse(center, 1.12, 1.12);
     p->setPen(QPen(QColor(Qt::white), 0.04));
     p->setBrush(Qt::NoBrush);
-    p->drawEllipse(centre, 0.98, 0.98);
+    p->drawEllipse(center, 0.98, 0.98);
     p->setPen(QPen(Set::DeepGold, 0.05, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p->setBrush(Set::Gold);
-    p->drawPath(star(centre, 0.86, 0.36, 5));
+    p->drawPath(star(center, 0.86, 0.36, 5));
     p->setPen(Qt::NoPen);
     p->setBrush(alpha(QColor(Qt::white), 0.45));
-    p->drawPath(star(centre + QPointF(-0.05, 0.1), 0.42, 0.17, 5));
+    p->drawPath(star(center + QPointF(-0.05, 0.1), 0.42, 0.17, 5));
 
     // The pinstripes, gold and teal, round the doors' edge.
     p->setBrush(Qt::NoBrush);
@@ -323,7 +323,7 @@ void DoorView::paintSurround(QPainter *p) {
     // a run of chaser lamps (drawn as they chase) round the opening.
     const QPainterPath frame = openingEdge(Border, true).subtracted(openingEdge(0, true));
     if (m_glitter.isNull()) {
-        // A tile of glitter: the base colour, grainy, and a scatter of
+        // A tile of glitter: the base color, grainy, and a scatter of
         // sparks, each a pixel or a small cross.
         m_glitter = QImage(160, 160, QImage::Format_RGB32);
         std::uint32_t seed = 99;
@@ -504,7 +504,7 @@ void DoorView::paintFront(QPainter *p) {
         for (int h = 0; h < 2; ++h) {
             const double side = h == 0 ? -1 : 1;
             const double x = d.position(h, i);
-            // The panel's left edge in metres, now and with the doors shut.
+            // The panel's left edge in meters, now and with the doors shut.
             const double left = side > 0 ? x : -x - w;
             const double shutLeft = side > 0 ? d.closedPosition(i) : -d.closedPosition(i) - w;
             const QRectF target(snap(toScreen.map(QPointF(left, 0)).x()), topLeft.y(), w * s, pixelsHigh);
@@ -624,7 +624,7 @@ void DoorView::paintPlan(QPainter *p) {
     const double pulley = H + w + 0.35;
     const double reach = pulley + 0.3;
     const double scale = (width() - 2 * margin) / (2 * reach);
-    auto X = [&](double metres) { return width() / 2 + metres * scale; };
+    auto X = [&](double meters) { return width() / 2 + meters * scale; };
 
     // From upstage (the top) down: the rope loop's two runs, a track for
     // each panel, the lead's furthest up, and the proscenium wall.
@@ -681,7 +681,7 @@ void DoorView::paintPlan(QPainter *p) {
         p->drawEllipse(QPointF(x, runY), 3, 3);
     }
 
-    // The panels on their tracks, the lead in the accent colour.
+    // The panels on their tracks, the lead in the accent color.
     for (int i = 0; i < n; ++i) {
         const double y = tracksTop + i * row;
         const QColor fill = mix(m_accent, color("blue", QColor("#3a5fcd")), n > 1 ? double(i) / (n - 1) : 0);

@@ -3,16 +3,16 @@
 #include <array>
 #include <vector>
 
-// A pair of telescoping stage doors that part at the centre, worked by hand
+// A pair of telescoping stage doors that part at the center, worked by hand
 // with a rope, and nothing else: no motor, no brake, no spring.
 //
 // Each half is a row of panels on parallel tracks, the lead panel (at the
-// centre) furthest upstage and each panel outward a track nearer the
-// audience. Between neighbours are two stops:
-//   - the bumper: a panel run all the way in behind its outward neighbour
+// center) furthest upstage and each panel outward a track nearer the
+// audience. Between neighbors are two stops:
+//   - the bumper: a panel run all the way in behind its outward neighbor
 //     strikes it and pushes it along;
-//   - the pickup: a panel drawn back to the centre until it overlaps its
-//     neighbour only by a hand's width catches it and drags it along.
+//   - the pickup: a panel drawn back to the center until it overlaps its
+//     neighbor only by a hand's width catches it and drags it along.
 // The outermost panel stops against the jamb when the doors are shut, and
 // against the end of the track in the wings when they are open; open, the
 // whole stack stands offstage, behind the proscenium.
@@ -23,17 +23,17 @@
 // rope stretches a little, and the stagehand hauling it can pull only so
 // hard, and less the faster the rope already runs.
 //
-// Positions are metres outward from the centre line, the same for either
+// Positions are meters outward from the center line, the same for either
 // half, so the left half mirrors the right.
 class Doors {
 public:
     static constexpr int MinPanels = 2;
     static constexpr int MaxPanels = 6;
 
-    // Each half of the opening, centre to jamb, and the doors' height.
+    // Each half of the opening, center to jamb, and the doors' height.
     static constexpr double HalfWidth = 4.0;
     static constexpr double Height = 4.0;
-    // How far neighbouring panels overlap with the doors shut.
+    // How far neighboring panels overlap with the doors shut.
     static constexpr double Overlap = 0.12;
 
     // What can be set, each about 1 for an ordinary pair of doors.
@@ -46,7 +46,7 @@ public:
     };
 
     // A stop striking: which half (0 left, 1 right), between which panel
-    // and the next outward (or -1 for the centre, the panel count less one
+    // and the next outward (or -1 for the center, the panel count less one
     // for the jamb or track end), whether it was a bumper or a pickup, and
     // how hard, in newton-seconds.
     struct Strike {
@@ -82,7 +82,7 @@ public:
     // doors shut (the width less the overlap).
     double pitch() const { return m_width - Overlap; }
     double panelMass() const { return m_mass; }
-    // A panel's inner edge, from the centre line, and its speed outward.
+    // A panel's inner edge, from the center line, and its speed outward.
     double position(int half, int panel) const { return m_x[half][panel]; }
     double velocity(int half, int panel) const { return m_v[half][panel]; }
     // Where it hangs with the doors shut, and how far it can go out.
@@ -98,7 +98,7 @@ public:
     // outward.
     double clampForce(int half) const { return m_clamp[half]; }
 
-    // The clear width between the lead panels, metres, and as a share of
+    // The clear width between the lead panels, meters, and as a share of
     // the opening.
     double clearWidth() const;
     double openFraction() const { return clearWidth() / (2 * HalfWidth); }

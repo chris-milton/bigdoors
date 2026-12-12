@@ -21,7 +21,7 @@ class QWindow;
 // and, from the house, each time the portal's lamps step along.
 //
 // From the house, everything that doesn't move is drawn once, into images
-// kept until the view's size or colours change: the stage behind the doors,
+// kept until the view's size or colors change: the stage behind the doors,
 // the doors' picture, and the curtains, portal and floor in front of them.
 // A frame only places the panels' slices of the picture between the two and
 // adds what moves: the shadows, the flashes, the lamps and the rope.
@@ -34,7 +34,7 @@ class DoorView : public QQuickPaintedItem {
     Q_PROPERTY(QColor background MEMBER m_background NOTIFY changed)
     Q_PROPERTY(QVariantMap colors MEMBER m_colors NOTIFY changed)
     // Whether the portal's lamps are chasing: while the view is shown in a
-    // window that isn't minimised.
+    // window that isn't minimized.
     Q_PROPERTY(bool chasing READ chasing NOTIFY chasingChanged)
 
 public:
@@ -60,13 +60,13 @@ private:
     QColor color(const char *name, const QColor &fallback) const;
     void paintFront(QPainter *p);
     void paintPlan(QPainter *p);
-    // In metres, centred on the centre line with the floor at y = 0 and y
+    // In meters, centered on the center line with the floor at y = 0 and y
     // upward: the picture on the shut doors, the stage behind them, and
     // what stands in front of them.
     void paintArt(QPainter *p) const;
     void paintBackdrop(QPainter *p) const;
     void paintSurround(QPainter *p);
-    // How many pixels a metre is, and metres to the item's pixels.
+    // How many pixels a meter is, and meters to the item's pixels.
     double scale() const;
     QTransform world() const;
     void rebuild(double ratio);
